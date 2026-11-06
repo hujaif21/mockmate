@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign in — MockMate AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="premium-bg.css" />
+    <link rel="stylesheet" href="auth.css" />
+    <link rel="stylesheet" href="theme.css" />
+    <script src="theme.js"></script>
+    <script src="premium-bg.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
+</head>
+
+<body class="auth-body" data-page="login">
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <linearGradient id="mm-au-g" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34D399" /><stop offset="0.55" stop-color="#0E9F7E" /><stop offset="1" stop-color="#0A6B56" /></linearGradient>
+            <linearGradient id="mm-au-s" x1="16" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0.38" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></linearGradient>
+            <linearGradient id="pv-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6EE7B7" /><stop offset="1" stop-color="#0E9F7E" /></linearGradient>
+            <symbol id="mm-mark" viewBox="0 0 32 32">
+                <rect width="32" height="32" rx="9" fill="url(#mm-au-g)" />
+                <path d="M0 9a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v7H0z" fill="url(#mm-au-s)" />
+                <path d="M9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-5.3L13 23.4V20H9.5A2.5 2.5 0 0 1 7 17.5v-6A2.5 2.5 0 0 1 9.5 9z" fill="#fff" fill-opacity="0.96" />
+                <path d="M11.6 14.8l3 3 5.4-5.9" stroke="#0A7A60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M25.6 2.8l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85z" fill="#fff" />
+            </symbol>
+        </defs>
+    </svg>
+
+    <main class="auth-shell">
+        <!-- Brand panel -->
+        <aside class="auth-brand">
+            <div class="ab-glow ab-g1"></div>
+            <div class="ab-glow ab-g2"></div>
+            <div class="ab-grid"></div>
+
+            <a href="index.html" class="ab-logo" aria-label="MockMate AI home">
+                <svg class="mk" width="34" height="34" viewBox="0 0 32 32"><use href="#mm-mark" /></svg>
+                <span>MockMate<span class="pill">AI</span></span>
+            </a>
+
+            <!-- Dancing, humming mascot -->
+            <div class="ab-stage">
+                <div class="stage-floor" aria-hidden="true"></div>
+                <div class="stage-shadow"></div>
+                <div class="bot" aria-hidden="true" title="Click me!">
+                    <div class="bot-dance"><div class="bot-sway"><div class="bot-spin"><div class="bot-rig">
+                        <img class="b-footL" src="mascot-footL.png" alt="" draggable="false" />
+                        <img class="b-footR" src="mascot-footR.png" alt="" draggable="false" />
+                        <img class="b-body" src="mascot-body.png" alt="" draggable="false" />
+                        <span class="b-lid l"></span><span class="b-lid r"></span>
+                        <span class="b-cover"></span><span class="b-mouth"></span>
+                        <div class="waves"><i></i><i></i><i></i></div>
+                        <div class="hum"><span class="note " style="--dx:74px;--dur:3.8s;--del:0.0s;--sz:22px"><svg viewBox="0 0 24 24"><path d="M9 3v11.5a3.5 3.5 0 1 0 2 3.2V8l7 1.6V5.6L9 3z"/></svg></span><span class="note alt" style="--dx:50px;--dur:4.2s;--del:0.7s;--sz:26px"><svg viewBox="0 0 24 24"><path d="M8 4v11.3a3 3 0 1 0 1.8 2.7V8.6l8-1.8v8.6a3 3 0 1 0 1.8 2.7V3.5L8 4z"/></svg></span><span class="note " style="--dx:108px;--dur:3.6s;--del:1.4s;--sz:18px"><svg viewBox="0 0 24 24"><path d="M9 3v11.5a3.5 3.5 0 1 0 2 3.2V8l7 1.6V5.6L9 3z"/></svg></span><span class="note " style="--dx:50px;--dur:4.4s;--del:2.1s;--sz:24px"><svg viewBox="0 0 24 24"><path d="M8 4v11.3a3 3 0 1 0 1.8 2.7V8.6l8-1.8v8.6a3 3 0 1 0 1.8 2.7V3.5L8 4z"/></svg></span><span class="note alt" style="--dx:90px;--dur:3.9s;--del:2.8s;--sz:20px"><svg viewBox="0 0 24 24"><path d="M9 3v11.5a3.5 3.5 0 1 0 2 3.2V8l7 1.6V5.6L9 3z"/></svg></span><span class="note " style="--dx:50px;--dur:4.1s;--del:3.3s;--sz:22px"><svg viewBox="0 0 24 24"><path d="M8 4v11.3a3 3 0 1 0 1.8 2.7V8.6l8-1.8v8.6a3 3 0 1 0 1.8 2.7V3.5L8 4z"/></svg></span></div>
+                    </div></div></div></div>
+                </div>
+                <div class="bubble" aria-label="Hello, I'm Mascot! Welcome to MockMate AI"><span class="w" style="--i:0">Hello,</span> <span class="w" style="--i:1">I'm</span> <span class="w" style="--i:2">Mascot!</span><br><span class="w" style="--i:3">Welcome</span> <span class="w" style="--i:4">to</span> <span class="w" style="--i:5">MockMate</span> <span class="w" style="--i:6">AI</span></div>
+            </div>
+
+            <div class="ab-copy">
+                <span class="ab-eyebrow"><i></i> AI mock interviews</span>
+                <h2>Practice like it's the <span>real thing.</span></h2>
+                <p>Role-based questions, voice and live coding rounds, and instant rubric-based feedback — all in one place.</p>
+                <ul class="ab-points">
+                    <li>Interviews tailored to your role and level</li>
+                    <li>Practise by text, voice or live code</li>
+                    <li>Clear scores and 3 action items every time</li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Form -->
+        <section class="auth-form-wrap">
+            <div class="auth-top">
+                <a href="index.html" class="back-link">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    <span>Back to home</span>
+                </a>
+                <nav class="auth-tabs" data-active="0" aria-label="Account">
+                    <span class="ind"></span>
+                    <a href="login.html" class="active" aria-current="page">Sign in</a>
+                    <a href="register.html">Create account</a>
+                </nav>
+            </div>
+
+            <header class="auth-head">
+                <h1>Welcome back</h1>
+                <p>Sign in to continue your interview practice.</p>
+            </header>
+
+            <form class="auth-form" id="authForm" novalidate>
+                <div class="field">
+                    <label for="email">Email address</label>
+                    <div class="control">
+                        <svg class="ic" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="4.5" width="15" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="m3.5 6.5 6.5 4.7 6.5-4.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" data-v autofocus inputmode="email" aria-describedby="email-msg" />
+                        <svg class="tick" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" fill="currentColor" opacity=".15"/><path d="m4.8 8.3 2.2 2.2 4.2-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <p class="field-msg" id="email-msg" role="alert"></p>
+                </div>
+                <div class="field">
+                    <div class="lbl-row"><label for="password">Password</label><button type="button" class="link-btn" id="forgotBtn">Forgot password?</button></div>
+                    <div class="control">
+                        <svg class="ic" viewBox="0 0 20 20" fill="none"><rect x="3.5" y="8.5" width="13" height="8.5" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 8.5V6.5a3.5 3.5 0 0 1 7 0v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" data-v aria-describedby="password-msg" />
+                        <button type="button" class="eye" data-target="password" aria-pressed="false" aria-label="Show password"><svg class="on" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M1.8 10S5 4.5 10 4.5 18.200 10 18.200 10 15 15.500 10 15.500 1.800 10 1.800 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.6"/></svg><svg class="off" width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M3 3l14 14M8.300 4.800A8 8 0 0 1 10 4.500c5 0 8.200 5.500 8.200 5.500a14 14 0 0 1-2.600 3.200M5.600 6.400C3.100 8 1.800 10 1.800 10S5 15.500 10 15.500c1.200 0 2.300-.3 3.300-.8M8.500 8.500a2.500 2.500 0 0 0 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    </div>
+                    <p class="field-msg" id="password-msg" role="alert"></p>
+                    <p class="caps">Caps Lock is on</p>
+                </div>
+                <div class="row-between">
+                    <label class="check"><input type="checkbox" id="remember" /><span class="box"></span>Keep me signed in</label>
+                </div>
+
+                <button type="submit" class="btn-primary" id="submitBtn">
+                    <span class="spin"></span>
+                    <svg class="ok" width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="m3 8.5 3.2 3.2L13 4.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    <span id="btnLabel">Sign in</span>
+                    <svg class="arrow" width="17" height="17" viewBox="0 0 20 20" fill="none"><path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+            </form>
+
+            <div class="divider">OR CONTINUE WITH</div>
+            <div class="socials">
+                <button type="button" class="social" data-social="Google">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5a4.3 4.3 0 0 1-1.9 2.8v2.3h3c1.8-1.6 2.9-4 2.9-6.8Z" fill="currentColor" opacity=".9"/><path d="M12 21.5c2.5 0 4.6-.8 6.1-2.3l-3-2.3c-.8.6-1.9.9-3.1.9-2.4 0-4.4-1.6-5.2-3.8H3.7v2.4a9.5 9.5 0 0 0 8.3 5.1Z" fill="currentColor" opacity=".75"/><path d="M6.8 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.6H3.7a9.5 9.5 0 0 0 0 8.8L6.8 14Z" fill="currentColor" opacity=".6"/><path d="M12 6.6c1.4 0 2.6.5 3.6 1.4l2.7-2.7A9.2 9.2 0 0 0 12 2.5a9.5 9.5 0 0 0-8.3 5.1L6.8 10c.8-2.2 2.8-3.4 5.2-3.4Z" fill="currentColor" opacity=".45"/></svg>
+                    Google
+                </button>
+                <button type="button" class="social" data-social="GitHub">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+                    GitHub
+                </button>
+            </div>
+
+            <p class="switch-line">New to MockMate AI? <a href="register.html">Create an account</a></p>
+            <p class="legal">Protected by industry-standard encryption.</p>
+        </section>
+    </main>
+
+    <div class="modal" id="forgotModal" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
+        <div class="modal-card">
+            <h3 id="forgotTitle">Reset your password</h3>
+            <p>Enter the email you signed up with and we’ll send you a link to choose a new password.</p>
+            <form id="forgotForm" novalidate>
+                <div class="field">
+                    <label for="forgotEmail">Email address</label>
+                    <div class="control">
+                        <svg class="ic" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="4.5" width="15" height="11" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="m3.5 6.5 6.5 4.7 6.5-4.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <input id="forgotEmail" type="email" autocomplete="email" placeholder="you@example.com" />
+                    </div>
+                    <p class="field-msg" role="alert"></p>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-ghost" id="forgotCancel">Cancel</button>
+                    <button type="submit" class="btn-primary"><span>Send reset link</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="auth.js"></script>
+    <script src="auth-mascot.js"></script>
+</body>
+
+</html>

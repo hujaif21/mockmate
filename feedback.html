@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Feedback Report — MockMate AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="premium-bg.css" />
+    <link rel="stylesheet" href="feedback.css" />
+    <link rel="stylesheet" href="theme.css" />
+    <script src="theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="supabase-client.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+    <script src="premium-bg.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
+</head>
+
+<body class="fb-body">
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <linearGradient id="mm-fb-g" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34D399" /><stop offset="0.55" stop-color="#0E9F7E" /><stop offset="1" stop-color="#0A6B56" /></linearGradient>
+            <linearGradient id="mm-fb-s" x1="16" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0.38" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></linearGradient>
+            <linearGradient id="fb-ring-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399" /><stop offset="1" stop-color="#0A6B56" /></linearGradient>
+            <symbol id="mm-mark" viewBox="0 0 32 32">
+                <rect width="32" height="32" rx="9" fill="url(#mm-fb-g)" />
+                <path d="M0 9a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v7H0z" fill="url(#mm-fb-s)" />
+                <path d="M9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-5.3L13 23.4V20H9.5A2.5 2.5 0 0 1 7 17.5v-6A2.5 2.5 0 0 1 9.5 9z" fill="#fff" fill-opacity="0.96" />
+                <path d="M11.6 14.8l3 3 5.4-5.9" stroke="#0A7A60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+                <path class="mm-sparkle" d="M25.6 2.8l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85z" fill="#fff" />
+            </symbol>
+        </defs>
+    </svg>
+
+    <!-- TOPBAR -->
+    <nav class="fb-topbar">
+        <div class="fb-topbar-inner">
+            <div class="fb-left">
+                <a href="index.html" class="nav-logo">
+                    <div class="logo-icon"><svg width="30" height="30" viewBox="0 0 32 32"><use href="#mm-mark" /></svg></div>
+                    <span>MockMate<span class="logo-ai">AI</span></span>
+                </a>
+                <span class="fb-sep"></span>
+                <span class="fb-crumb">Feedback report</span>
+                <span class="fb-mode-badge" id="modeBadge" hidden></span>
+            </div>
+            <div class="fb-right">
+                <span class="plan-pill" id="dbStatusBadge" style="display:inline-flex;align-items:center;gap:6px;background:rgba(14,159,126,0.15);color:#0E9F7E;border:1px solid rgba(14,159,126,0.3);padding:4px 12px;border-radius:999px;font-size:0.75rem;font-weight:700;"><i class="bi bi-cloud-arrow-up"></i> Syncing...</span>
+                <a href="dashboard.html" class="fb-btn fb-btn-ghost" id="backTop">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    Dashboard
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="fb-wrap">
+        <!-- Loading state -->
+        <div class="fb-loading" id="loading">
+            <div class="fb-loading-orb"><svg width="46" height="46" viewBox="0 0 32 32"><use href="#mm-mark" /></svg></div>
+            <b>Analyzing your session…</b>
+            <span>Scoring communication, structure and technical depth</span>
+            <div class="fb-loading-bar"><i></i></div>
+        </div>
+
+        <div id="report" hidden>
+            <div class="fb-banner" id="banner" hidden></div>
+
+            <!-- Hero -->
+            <section class="glass fb-hero" id="hero"></section>
+
+            <section class="glass fb-progress-strip" id="feedbackProgress">
+                <div class="fb-progress-copy"><span class="fb-eyebrow">YOUR GROWTH</span><h2>Progress across sessions</h2><p>Compare this session with your earlier practice scores and choose what to work on next.</p></div>
+                <div class="fb-progress-chart" id="feedbackTrendChart"><span>Complete more practice sessions to build your trend.</span></div>
+                <div class="fb-dashboard-cta"><span id="dashboardCountdown">Your dashboard is ready when you are.</span><a href="dashboard.html" class="fb-btn fb-btn-primary" id="continueDashboard">View my dashboard <span aria-hidden="true">↗</span></a></div>
+            </section>
+
+            <div class="fb-grid">
+                <div class="fb-main">
+                    <section id="rubricSection">
+                        <div class="fb-section-head"><h2>Rubric scores</h2><span id="rubricNote"></span></div>
+                        <div class="fb-rubric" id="rubric"></div>
+                    </section>
+
+                    <section id="actionsSection">
+                        <div class="fb-section-head"><h2>Your 3 action items</h2><span>Tick them off as you practise</span></div>
+                        <ol class="fb-actions" id="actions"></ol>
+                    </section>
+
+                    <section id="breakdownSection">
+                        <div class="fb-section-head"><h2>Question breakdown</h2><span id="breakdownNote"></span></div>
+                        <div class="fb-breakdown" id="breakdown"></div>
+                    </section>
+                </div>
+
+                <aside class="fb-side" id="side">
+                    <!-- Retry -->
+                    <div class="glass fb-card" id="retryCard">
+                        <div class="fb-card-title">
+                            <span class="fb-ico"><svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M2.5 8a5.5 5.5 0 1 0 1.9-4.2M2.5 2.5v3h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                            <div><h3>Retry similar question</h3><p id="retryFocus">Targets your weakest area</p></div>
+                        </div>
+                        <div class="fb-count" id="retryCount" role="group" aria-label="Number of questions">
+                            <span class="fb-count-ind" id="retryInd"></span>
+                            <button class="active" data-n="1">1 question</button>
+                            <button data-n="2">2 questions</button>
+                        </div>
+                        <button class="fb-btn fb-btn-primary fb-block" id="retryBtn">
+                            <span id="retryLabel">Retry now</span>
+                            <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        </button>
+                        <p class="fb-hint" id="retryHint">Same type and difficulty. A quick round, not a full session.</p>
+                    </div>
+
+                    <!-- Export -->
+                    <div class="glass fb-card" id="exportCard">
+                        <div class="fb-card-title">
+                            <span class="fb-ico"><svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                            <div><h3>Export report</h3><p>Download a PDF copy</p></div>
+                        </div>
+                        <div class="fb-tip-wrap" id="exportWrap">
+                            <button class="fb-btn fb-btn-primary fb-block" id="exportBtn">
+                                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                <span class="spin"></span>
+                                <span id="exportLabel">Download Full PDF</span>
+                            </button>
+                        </div>
+                        <p class="fb-hint" id="exportHint">Free instant export: complete interview transcript, rubric scores, and question breakdown.</p>
+                    </div>
+
+                    <a href="dashboard.html" class="fb-btn fb-btn-ghost fb-block" id="backSide">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        Back to Dashboard
+                    </a>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- Generating overlay (retry) -->
+    <div class="fb-overlay" id="overlay">
+        <div class="fb-overlay-card glass">
+            <div class="fb-loading-orb"><svg width="46" height="46" viewBox="0 0 32 32"><use href="#mm-mark" /></svg></div>
+            <b id="overlayTitle">Generating similar questions…</b>
+            <span>Matching your interview type and level</span>
+            <div class="fb-loading-bar"><i></i></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script src="env.js"></script>
+    <script src="feedback.js?v=20261029_04"></script>
+</body>
+
+</html>

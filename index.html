@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MockMate AI — Your AI Interview Coach</title>
+    <meta name="description" content="Practice mock interviews with an AI that adapts to your resume, role, and experience. Get instant feedback, voice practice, and live coding — all in one place." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="premium-bg.css" />
+    <script src="premium-bg.js" defer></script>
+    <style>
+        /* Midnight Neutral Palette Override */
+        :root {
+            /* Base Colors */
+            --bg:   #F8FAFC;
+            --surface-2: #F1F5F9;
+            --bg-tertiary:  #E2E8F0;
+            
+            --ink:   #0F172A;
+            --text-2: #1E293B;
+            --text-3:  #334155;
+
+            /* Brand / Accent mapped to Midnight Accent */
+            --accent:         #1E293B;
+            --accent-dark:    #0F172A;
+            --accent-light:   #334155;
+            --accent-subtle:  rgba(30, 41, 59, 0.08);
+            --accent-glow:    rgba(30, 41, 59, 0.22);
+
+            /* Success mapped to teal/mint/cyan */
+            --accent-teal:        #0E9F7E;
+            --accent-teal-subtle: rgba(14, 159, 126, 0.09);
+            --accent-cyan:        #0E9F7E;
+            --accent-cyan-subtle: rgba(14, 159, 126, 0.10);
+            --accent-mint:        #0E9F7E;
+            --accent-mint-subtle: rgba(14, 159, 126, 0.10);
+
+            /* Warn mapped to amber/rose */
+            --accent-amber:       #C2571A;
+            --accent-amber-subtle:rgba(194, 87, 26, 0.09);
+            --accent-rose:        #C2571A;
+            --accent-rose-subtle: rgba(194, 87, 26, 0.09);
+
+            /* Additional accents muted for neutral feel */
+            --accent-blue:        #1E293B;
+            --accent-blue-subtle: rgba(30, 41, 59, 0.09);
+            --accent-violet:      #1E293B;
+        }
+    </style>
+    <link rel="stylesheet" href="theme.css" />
+    <script src="theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
+</head>
+<body>
+
+    <!-- ═══════════════════ PAGE PRELOADER ═══════════════════ -->
+    <div class="preloader" id="preloader">
+        <div class="preloader-inner">
+            <div class="preloader-logo">
+                <svg width="56" height="56" viewBox="0 0 32 32" fill="none">
+                        <defs>
+                            <linearGradient id="mm-g-pre" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34D399"/><stop offset="0.55" stop-color="#0E9F7E"/><stop offset="1" stop-color="#0A6B56"/></linearGradient>
+                            <linearGradient id="mm-s-pre" x1="16" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0.38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                        </defs>
+                        <rect width="32" height="32" rx="9" fill="url(#mm-g-pre)"/>
+                        <path d="M0 9a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v7H0z" fill="url(#mm-s-pre)"/>
+                        <path d="M9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-5.3L13 23.4V20H9.5A2.5 2.5 0 0 1 7 17.5v-6A2.5 2.5 0 0 1 9.5 9z" fill="#fff" fill-opacity="0.96"/>
+                        <path class="preloader-check" d="M11.6 14.8l3 3 5.4-5.9" stroke="#0A7A60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path class="mm-sparkle" d="M25.6 2.8l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85z" fill="#fff"/>
+                    </svg>
+            </div>
+            <span class="preloader-text">MockMate<span class="logo-ai">AI</span></span>
+            <div class="preloader-bar"><div class="preloader-bar-fill" id="preloaderBarFill"></div></div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════ CUSTOM CURSOR ═══════════════════ -->
+    <div class="cursor-follower" id="cursorFollower"></div>
+    <div class="cursor-follower-ring" id="cursorFollowerRing"></div>
+
+
+    <!-- ═══════════════════ NAVBAR ═══════════════════ -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="#" class="nav-logo">
+                <div class="logo-icon"><svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+                        <defs>
+                            <linearGradient id="mm-g-nav" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34D399"/><stop offset="0.55" stop-color="#0E9F7E"/><stop offset="1" stop-color="#0A6B56"/></linearGradient>
+                            <linearGradient id="mm-s-nav" x1="16" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0.38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                        </defs>
+                        <rect width="32" height="32" rx="9" fill="url(#mm-g-nav)"/>
+                        <path d="M0 9a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v7H0z" fill="url(#mm-s-nav)"/>
+                        <path d="M9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-5.3L13 23.4V20H9.5A2.5 2.5 0 0 1 7 17.5v-6A2.5 2.5 0 0 1 9.5 9z" fill="#fff" fill-opacity="0.96"/>
+                        <path class="" d="M11.6 14.8l3 3 5.4-5.9" stroke="#0A7A60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path class="mm-sparkle" d="M25.6 2.8l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85z" fill="#fff"/>
+                    </svg></div>
+                <span>MockMate<span class="logo-ai">AI</span></span>
+            </a>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#features">Features</a></li>
+                <li><a href="#how-it-works">How It Works</a></li>
+                <li><a href="#testimonials">Testimonials</a></li>
+                <li><a href="dashboard.html">Dashboard</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button type="button" class="btn rounded-circle theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+                    <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+                </button>
+                <div class="nav-user-wrap" id="navUserWrap" style="display:none;">
+                    <a href="setup.html" class="btn-primary btn-sm" id="navStartInterviewBtn">Start Interview</a>
+                    <a href="dashboard.html" class="nav-user-chip" id="navUserChip" title="Go to Dashboard">
+                        <span class="nav-avatar" id="navAvatar">U</span>
+                        <span class="nav-username" id="navUsername">User</span>
+                    </a>
+                    <button type="button" class="nav-logout-btn" id="navLogoutBtn" title="Log out" aria-label="Log out">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <a href="login.html" class="btn-ghost" id="loginBtn">Log In</a>
+                <a href="setup.html" class="btn-primary btn-sm" id="signupBtn">Get Started Free</a>
+            </div>
+            <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle navigation menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ═══════════════════ HERO ═══════════════════ -->
+    <section class="hero" id="hero">
+        <!-- Vibrant CSS Mesh Background -->
+        <div class="hero-mesh-bg">
+            <div class="mesh-blob mesh-magenta"></div>
+            <div class="mesh-blob mesh-cyan"></div>
+            <div class="mesh-blob mesh-orange"></div>
+        </div>
+        <!-- Floating shapes over vanta -->
+        <div class="hero-shape hero-shape-1"></div>
+        <div class="hero-shape hero-shape-2"></div>
+        <div class="hero-shape hero-shape-3"></div>
+        <!-- Gradient shine overlay -->
+        <div class="hero-shine"></div>
+        <div class="container hero-content">
+            <div class="hero-badge animate-on-scroll">
+                <span class="badge-dot"></span>
+                Now with Voice & Live Coding Interviews
+            </div>
+            <h1 class="hero-title animate-on-scroll">
+                Ace Your Next Interview<br/>
+                with AI-Powered Practice
+            </h1>
+            <p class="hero-subtitle animate-on-scroll">
+                MockMate AI simulates real interviews tailored to your resume, role, and experience level.
+                Get instant rubric-based feedback, practice with voice, and code live — all in one platform.
+            </p>
+            <div class="hero-cta animate-on-scroll">
+                <a href="setup.html" class="btn-primary btn-lg" id="heroCta">
+                    Start Practicing Free
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+                <a href="#how-it-works" class="btn-outline btn-lg" id="heroLearnMore">
+                    See How It Works
+                </a>
+            </div>
+            <div class="hero-stats animate-on-scroll">
+                <div class="stat-item">
+                    <span class="stat-number" data-count="10000">0</span><span class="stat-suffix">+</span>
+                    <span class="stat-label">Mock Interviews</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <span class="stat-number" data-count="95">0</span><span class="stat-suffix">%</span>
+                    <span class="stat-label">Success Rate</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <span class="stat-number" data-count="4.9">0</span><span class="stat-suffix">★</span>
+                    <span class="stat-label">User Rating</span>
+                </div>
+            </div>
+        </div>
+        <!-- Hero Visual -->
+        <div class="hero-visual animate-on-scroll">
+            <div class="browser-mockup">
+                <div class="browser-bar">
+                    <div class="browser-dots">
+                        <span class="dot dot-red"></span>
+                        <span class="dot dot-yellow"></span>
+                        <span class="dot dot-green"></span>
+                    </div>
+                    <div class="browser-url">mockmate.ai/interview</div>
+                </div>
+                <div class="browser-body">
+                    <div class="mock-interview-ui">
+                        <div class="mock-sidebar">
+                            <div class="mock-avatar">
+                                <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="16" fill="#6C63FF" opacity="0.15"/><circle cx="16" cy="13" r="5" fill="#6C63FF"/><path d="M6 28C6 22.477 10.477 18 16 18C21.523 18 26 22.477 26 28" fill="#6C63FF" opacity="0.3"/></svg>
+                            </div>
+                            <div class="mock-info">
+                                <span class="mock-role">Senior Frontend Dev</span>
+                                <span class="mock-status">Question 3 of 8</span>
+                            </div>
+                        </div>
+                        <div class="mock-chat">
+                            <div class="chat-bubble ai-bubble">
+                                <span class="bubble-label">MockMate AI</span>
+                                Can you walk me through how you'd design a scalable component library for a large React application?
+                            </div>
+                            <div class="chat-bubble user-bubble">
+                                <span class="bubble-label">You</span>
+                                I'd start by defining a design token system with CSS custom properties for colors, spacing, and typography...
+                            </div>
+                            <div class="chat-bubble ai-bubble typing-bubble">
+                                <span class="bubble-label">MockMate AI</span>
+                                <div class="typing-indicator">
+                                    <span></span><span></span><span></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mock-scores">
+                            <div class="score-pill"><span class="score-dot score-green"></span> Communication: 9/10</div>
+                            <div class="score-pill"><span class="score-dot score-blue"></span> Technical: 8/10</div>
+                            <div class="score-pill"><span class="score-dot score-amber"></span> Structure: 7/10</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ TRUSTED BY (Logos) ═══════════════════ -->
+    <section class="trusted-section">
+        <div class="container">
+            <p class="trusted-label animate-on-scroll">Trusted by candidates preparing for</p>
+            <div class="trusted-logos-marquee">
+                <div class="marquee-track">
+                    <div class="logo-item">Google</div>
+                    <div class="logo-item">Microsoft</div>
+                    <div class="logo-item">Amazon</div>
+                    <div class="logo-item">Meta</div>
+                    <div class="logo-item">Apple</div>
+                    <div class="logo-item">Netflix</div>
+                    <!-- Duplicated for seamless loop -->
+                    <div class="logo-item">Google</div>
+                    <div class="logo-item">Microsoft</div>
+                    <div class="logo-item">Amazon</div>
+                    <div class="logo-item">Meta</div>
+                    <div class="logo-item">Apple</div>
+                    <div class="logo-item">Netflix</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ FEATURES ═══════════════════ -->
+    <section class="features-section" id="features">
+        <div class="container">
+            <div class="section-header animate-on-scroll">
+                <span class="section-tag">Features</span>
+                <h2 class="section-title">Everything You Need to <span class="gradient-text">Interview With Confidence</span></h2>
+                <p class="section-subtitle">From behavioral questions to live coding — MockMate AI covers every interview format with precision feedback.</p>
+            </div>
+            <div class="features-grid">
+                <!-- Feature 1 -->
+                <div class="feature-card animate-on-scroll" id="feature-ai-interview">
+                    <div class="feature-icon feature-icon-purple">
+                        <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 3C8.477 3 4 7.477 4 13C4 14.89 4.525 16.66 5.438 18.168L4 24L9.832 22.562C11.34 23.475 13.11 24 15 24C20.523 24 25 19.523 25 14C25 8.477 20.523 3 14 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12H10.01M14 12H14.01M18 12H18.01" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+                    </div>
+                    <h3 class="feature-title">Adaptive AI Interviews</h3>
+                    <p class="feature-desc">Dynamic questions that adapt based on your answers. Every session feels like a real interview — because the AI actually listens.</p>
+                </div>
+                <!-- Feature 2 -->
+                <div class="feature-card animate-on-scroll" id="feature-feedback">
+                    <div class="feature-icon feature-icon-teal">
+                        <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M4 14L10 20L24 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7H14M4 11H10" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.5"/></svg>
+                    </div>
+                    <h3 class="feature-title">Rubric-Based Feedback</h3>
+                    <p class="feature-desc">Structured scoring across Communication, Technical Depth, and Structure — with 3 actionable tips after every session.</p>
+                </div>
+                <!-- Feature 3 -->
+                <div class="feature-card animate-on-scroll" id="feature-resume">
+                    <div class="feature-icon feature-icon-blue">
+                        <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="5" y="3" width="18" height="22" rx="3" stroke="currentColor" stroke-width="2"/><path d="M10 9H18M10 13H18M10 17H15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    </div>
+                    <h3 class="feature-title">Resume-Aware Questions</h3>
+                    <p class="feature-desc">Upload your resume and get questions tailored to your actual projects and experience. No generic fluff.</p>
+                </div>
+                <!-- Feature 4 -->
+                <div class="feature-card animate-on-scroll" id="feature-voice">
+                    <div class="feature-icon feature-icon-rose">
+                        <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="10" y="3" width="8" height="14" rx="4" stroke="currentColor" stroke-width="2"/><path d="M6 13C6 17.418 9.582 21 14 21C18.418 21 22 17.418 22 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14 21V25M10 25H18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    </div>
+                    <h3 class="feature-title">Voice Interview Mode</h3>
+                    <p class="feature-desc">Speak your answers naturally. AI transcribes, evaluates your delivery, and flags filler words like "um" and "like".</p>
+                </div>
+                <!-- Feature 5 -->
+                <div class="feature-card animate-on-scroll" id="feature-code">
+                    <div class="feature-icon feature-icon-amber">
+                        <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M10 8L4 14L10 20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 8L24 14L18 20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 4L12 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    </div>
+                    <h3 class="feature-title">Live Coding Room</h3>
+                    <p class="feature-desc">Full in-browser code editor with sandboxed execution. Write, run, and get AI-reviewed for complexity and edge cases.</p>
+                </div>
+                <!-- Feature 6 -->
+                <div class="feature-card animate-on-scroll" id="feature-analytics">
+                    <div class="feature-icon feature-icon-green">
+                        <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M4 24V16L10 12L16 16L24 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="24" r="2" fill="currentColor"/><circle cx="10" cy="12" r="2" fill="currentColor"/><circle cx="16" cy="16" r="2" fill="currentColor"/><circle cx="24" cy="4" r="2" fill="currentColor"/></svg>
+                    </div>
+                    <h3 class="feature-title">Performance Analytics</h3>
+                    <p class="feature-desc">Track your growth with skill radar charts, streak counters, and historical score trends. Watch yourself improve.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ HOW IT WORKS ═══════════════════ -->
+    <section class="how-section" id="how-it-works">
+        <div class="container">
+            <div class="section-header animate-on-scroll">
+                <span class="section-tag">How It Works</span>
+                <h2 class="section-title">From Setup to Success in <span class="gradient-text">4 Simple Steps</span></h2>
+                <p class="section-subtitle">No complicated setup. No generic question banks. Just a smart, adaptive interview coach.</p>
+            </div>
+            <div class="steps-grid">
+                <div class="step-card animate-on-scroll" id="step-configure">
+                    <div class="step-number">01</div>
+                    <div class="step-icon-wrap">
+                        <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" stroke="url(#stepGrad1)" stroke-width="2"/><path d="M15 20L18 23L25 16" stroke="url(#stepGrad1)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="stepGrad1" x1="2" y1="2" x2="38" y2="38"><stop stop-color="#6C63FF"/><stop offset="1" stop-color="#3B82F6"/></linearGradient></defs></svg>
+                    </div>
+                    <h3 class="step-title">Configure</h3>
+                    <p class="step-desc">Pick your target role, experience level, and interview type. Upload your resume for personalized questions.</p>
+                </div>
+                <div class="step-connector animate-on-scroll">
+                    <svg width="60" height="2" viewBox="0 0 60 2"><line x1="0" y1="1" x2="60" y2="1" stroke="#D1D5DB" stroke-width="2" stroke-dasharray="6 4"/></svg>
+                </div>
+                <div class="step-card animate-on-scroll" id="step-simulate">
+                    <div class="step-number">02</div>
+                    <div class="step-icon-wrap">
+                        <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" stroke="url(#stepGrad2)" stroke-width="2"/><path d="M16 14V26L27 20L16 14Z" fill="url(#stepGrad2)"/><defs><linearGradient id="stepGrad2" x1="2" y1="2" x2="38" y2="38"><stop stop-color="#3E8E7E"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient></defs></svg>
+                    </div>
+                    <h3 class="step-title">Simulate</h3>
+                    <p class="step-desc">Enter a realistic mock interview. Answer via text or voice. The AI adapts follow-ups based on your responses.</p>
+                </div>
+                <div class="step-connector animate-on-scroll">
+                    <svg width="60" height="2" viewBox="0 0 60 2"><line x1="0" y1="1" x2="60" y2="1" stroke="#D1D5DB" stroke-width="2" stroke-dasharray="6 4"/></svg>
+                </div>
+                <div class="step-card animate-on-scroll" id="step-evaluate">
+                    <div class="step-number">03</div>
+                    <div class="step-icon-wrap">
+                        <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" stroke="url(#stepGrad3)" stroke-width="2"/><path d="M13 20H17L19 15L21 25L23 18H27" stroke="url(#stepGrad3)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="stepGrad3" x1="2" y1="2" x2="38" y2="38"><stop stop-color="#F59E0B"/><stop offset="1" stop-color="#EF4444"/></linearGradient></defs></svg>
+                    </div>
+                    <h3 class="step-title">Evaluate</h3>
+                    <p class="step-desc">Get a detailed rubric scorecard with Communication, Technical, and Structure scores plus actionable improvement tips.</p>
+                </div>
+                <div class="step-connector animate-on-scroll">
+                    <svg width="60" height="2" viewBox="0 0 60 2"><line x1="0" y1="1" x2="60" y2="1" stroke="#D1D5DB" stroke-width="2" stroke-dasharray="6 4"/></svg>
+                </div>
+                <div class="step-card animate-on-scroll" id="step-improve">
+                    <div class="step-number">04</div>
+                    <div class="step-icon-wrap">
+                        <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" stroke="url(#stepGrad4)" stroke-width="2"/><path d="M20 12V20L25 25" stroke="url(#stepGrad4)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 28L20 20L26 28" stroke="url(#stepGrad4)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/><defs><linearGradient id="stepGrad4" x1="2" y1="2" x2="38" y2="38"><stop stop-color="#8B5CF6"/><stop offset="1" stop-color="#EC4899"/></linearGradient></defs></svg>
+                    </div>
+                    <h3 class="step-title">Improve</h3>
+                    <p class="step-desc">Retry weak areas with targeted follow-ups. Track progress over time and watch your scores climb.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- ═══════════════════ TESTIMONIALS ═══════════════════ -->
+    <section class="testimonials-section" id="testimonials">
+        <div class="container">
+            <div class="section-header animate-on-scroll">
+                <span class="section-tag">Testimonials</span>
+                <h2 class="section-title">Loved by Candidates <span class="gradient-text">Worldwide</span></h2>
+            </div>
+            <div class="testimonials-grid">
+                <div class="testimonial-card animate-on-scroll" id="testimonial-1">
+                    <div class="testimonial-stars">★★★★★</div>
+                    <p class="testimonial-text">"MockMate AI felt like talking to a real interviewer. The feedback was specific and actually helped me fix weak points I didn't even notice."</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar author-avatar-1">RS</div>
+                        <div>
+                            <span class="author-name">Rahul S.</span>
+                            <span class="author-role">Landed SDE-2 at Amazon</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card animate-on-scroll" id="testimonial-2">
+                    <div class="testimonial-stars">★★★★★</div>
+                    <p class="testimonial-text">"The voice mode was a game-changer. Practicing out loud helped me cut my filler words in half. Got my offer at Google within 3 weeks."</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar author-avatar-2">PM</div>
+                        <div>
+                            <span class="author-name">Priya M.</span>
+                            <span class="author-role">Landed L5 at Google</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card animate-on-scroll" id="testimonial-3">
+                    <div class="testimonial-stars">★★★★★</div>
+                    <p class="testimonial-text">"Resume-aware questions blew my mind. It asked about MY projects instead of generic textbook questions. This is the future of interview prep."</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar author-avatar-3">AK</div>
+                        <div>
+                            <span class="author-name">Alex K.</span>
+                            <span class="author-role">Landed at Microsoft</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ CTA SECTION ═══════════════════ -->
+    <section class="cta-section" id="start">
+        <div class="container">
+            <div class="cta-card animate-on-scroll">
+                <div class="cta-aurora cta-aurora-1"></div>
+                <div class="cta-aurora cta-aurora-2"></div>
+                <div class="cta-grid"></div>
+                <div class="cta-glow"></div>
+
+                <div class="cta-layout">
+                    <div class="cta-copy">
+                        <span class="cta-eyebrow"><i></i> Free to start · No credit card</span>
+                        <h2 class="cta-title">Ready to Nail Your <span class="cta-title-accent">Next Interview?</span></h2>
+                        <p class="cta-subtitle">Join thousands of candidates who practice smarter with MockMate AI. Pick your role, answer real questions, and get feedback in seconds.</p>
+                        <div class="cta-actions">
+                            <a href="setup.html" class="cta-btn" id="ctaFinal">
+                                Start Practicing Now
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </a>
+                            <a href="#how-it-works" class="cta-link">See how it works</a>
+                        </div>
+                        <ul class="cta-points">
+                            <li>Role-based questions</li>
+                            <li>Instant AI feedback</li>
+                            <li>Voice &amp; live coding</li>
+                        </ul>
+                    </div>
+
+                    <div class="cta-preview" aria-hidden="true">
+                        <div class="cta-mock">
+                            <div class="cta-mock-head">
+                                <span class="cta-mock-dots"><i></i><i></i><i></i></span>
+                                <span>Mock interview · Sample</span>
+                                <span class="cta-mock-rec"><i></i>LIVE</span>
+                            </div>
+                            <div class="cta-bubble"><b>AI Interviewer</b>Walk me through how you would design a URL shortener.</div>
+                            <div class="cta-bubble cta-bubble-you"><b>You</b>I'd start with the requirements, then the data model<span class="cta-caret"></span></div>
+                            <div class="cta-score">
+                                <div class="cta-ring">
+                                    <svg width="68" height="68" viewBox="0 0 68 68" fill="none">
+                                        <circle cx="34" cy="34" r="28" stroke="rgba(255,255,255,0.12)" stroke-width="6"/>
+                                        <circle class="cta-ring-fill" cx="34" cy="34" r="28" stroke="#34D399" stroke-width="6" stroke-linecap="round"/>
+                                    </svg>
+                                    <span>92</span>
+                                </div>
+                                <div class="cta-bars">
+                                    <div>Clarity <em style="--w:88%"></em></div>
+                                    <div>Depth <em style="--w:92%"></em></div>
+                                    <div>Confidence <em style="--w:80%"></em></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="cta-chip cta-chip-1">Feedback in seconds</span>
+                        <span class="cta-chip cta-chip-2">Tailored to your resume</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ FOOTER ═══════════════════ -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a href="#" class="nav-logo">
+                        <div class="logo-icon"><svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+                        <defs>
+                            <linearGradient id="mm-g-foot" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34D399"/><stop offset="0.55" stop-color="#0E9F7E"/><stop offset="1" stop-color="#0A6B56"/></linearGradient>
+                            <linearGradient id="mm-s-foot" x1="16" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0.38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                        </defs>
+                        <rect width="32" height="32" rx="9" fill="url(#mm-g-foot)"/>
+                        <path d="M0 9a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v7H0z" fill="url(#mm-s-foot)"/>
+                        <path d="M9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-5.3L13 23.4V20H9.5A2.5 2.5 0 0 1 7 17.5v-6A2.5 2.5 0 0 1 9.5 9z" fill="#fff" fill-opacity="0.96"/>
+                        <path class="" d="M11.6 14.8l3 3 5.4-5.9" stroke="#0A7A60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path class="mm-sparkle" d="M25.6 2.8l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85z" fill="#fff"/>
+                    </svg></div>
+                        <span>MockMate<span class="logo-ai">AI</span></span>
+                    </a>
+                    <p class="footer-desc">AI-powered interview practice that adapts to you. Practice smarter. Interview better.</p>
+                </div>
+                <div class="footer-links">
+                    <h4>Product</h4>
+                    <ul>
+                        <li><a href="#features">Features</a></li>
+                        <li><a href="#how-it-works">How It Works</a></li>
+                        <li><a href="#">Changelog</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h4>Company</h4>
+                    <ul>
+                        <li><a href="#">About</a></li>
+                        <li><a href="#">Blog</a></li>
+                        <li><a href="#">Careers</a></li>
+                        <li><a href="#">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h4>Legal</h4>
+                    <ul>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms of Service</a></li>
+                        <li><a href="#">Cookie Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 MockMate AI. All rights reserved.</p>
+                <div class="footer-socials">
+                    <a href="#" aria-label="Twitter/X">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 3L8.5 11L3 17H4.5L9.2 12L13 17H17L11.2 8.6L16.3 3H14.8L10.5 7.6L7 3H3ZM5 4.5H6.5L15 15.5H13.5L5 4.5Z" fill="currentColor"/></svg>
+                    </a>
+                    <a href="#" aria-label="GitHub">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2C5.58 2 2 5.58 2 10C2 13.54 4.29 16.53 7.47 17.59C7.87 17.66 8.02 17.42 8.02 17.21V15.67C5.73 16.13 5.26 14.56 5.26 14.56C4.89 13.64 4.35 13.39 4.35 13.39C3.6 12.88 4.4 12.89 4.4 12.89C5.22 12.95 5.66 13.73 5.66 13.73C6.38 14.95 7.57 14.62 8.04 14.42C8.12 13.89 8.33 13.52 8.56 13.31C6.78 13.09 4.9 12.34 4.9 9.29C4.9 8.42 5.22 7.71 5.68 7.16C5.59 6.94 5.31 6.13 5.76 5.02C5.76 5.02 6.44 4.79 8.02 5.82C8.66 5.63 9.34 5.54 10.02 5.54C10.7 5.54 11.38 5.63 12.02 5.82C13.58 4.79 14.26 5.02 14.26 5.02C14.71 6.13 14.43 6.94 14.34 7.16C14.8 7.71 15.12 8.42 15.12 9.29C15.12 12.35 13.22 13.09 11.44 13.3C11.74 13.56 12 14.07 12 14.85V17.21C12 17.42 12.15 17.67 12.55 17.59C15.73 16.53 18 13.54 18 10C18 5.58 14.42 2 10 2Z" fill="currentColor"/></svg>
+                    </a>
+                    <a href="#" aria-label="LinkedIn">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="2" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M6 9V14M6 6.5V6.51M10 14V10.5C10 9.67 10.67 9 11.5 9C12.33 9 13 9.67 13 10.5V14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+
+    <!-- GSAP Core + ScrollTrigger -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.7/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.7/ScrollTrigger.min.js"></script>
+    <script src="script.js"></script>
+    <script src="mascot.js"></script>
+</body>
+</html>

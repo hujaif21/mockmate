@@ -1,0 +1,4 @@
+project_id = "mockmate"
+
+[functions.gemini-tts]
+verify_jwt = true

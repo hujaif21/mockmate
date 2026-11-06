@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Interview — MockMate AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="premium-bg.css" />
+    <link rel="stylesheet" href="interview.css" />
+    <link rel="stylesheet" href="theme.css" />
+    <script src="theme.js"></script>
+    <script src="premium-bg.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
+</head>
+
+<body class="iv-body">
+
+    <!-- Shared logo mark (defined once, reused everywhere) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <linearGradient id="mm-iv-g" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#34D399" /><stop offset="0.55" stop-color="#0E9F7E" /><stop offset="1" stop-color="#0A6B56" />
+            </linearGradient>
+            <linearGradient id="mm-iv-s" x1="16" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#fff" stop-opacity="0.38" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+            </linearGradient>
+            <symbol id="mm-mark" viewBox="0 0 32 32">
+                <rect width="32" height="32" rx="9" fill="url(#mm-iv-g)" />
+                <path d="M0 9a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v7H0z" fill="url(#mm-iv-s)" />
+                <path d="M9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-5.3L13 23.4V20H9.5A2.5 2.5 0 0 1 7 17.5v-6A2.5 2.5 0 0 1 9.5 9z" fill="#fff" fill-opacity="0.96" />
+                <path d="M11.6 14.8l3 3 5.4-5.9" stroke="#0A7A60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+                <path class="mm-sparkle" d="M25.6 2.8l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85z" fill="#fff" />
+            </symbol>
+        </defs>
+    </svg>
+
+    <!-- ════════ TOPBAR ════════ -->
+    <nav class="iv-topbar" id="navbar">
+        <div class="iv-topbar-inner">
+            <div class="iv-top-left">
+                <a href="index.html" class="nav-logo">
+                    <div class="logo-icon"><svg width="30" height="30" viewBox="0 0 32 32"><use href="#mm-mark" /></svg></div>
+                    <span>MockMate<span class="logo-ai">AI</span></span>
+                </a>
+                <span class="iv-sep"></span>
+                <div class="iv-session">
+                    <span class="iv-live"><i></i> Live session</span>
+                    <strong id="roleLabel">Frontend Developer</strong>
+                    <span class="iv-tags" id="sessionTags"></span>
+                </div>
+            </div>
+            <div class="iv-top-right">
+                <div class="timer-pill" id="sessionTimerWrap">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.6" /><path d="M8 4.6V8l2.2 1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+                    <span id="sessionTimer">00:00</span>
+                </div>
+                <button class="iv-btn iv-btn-ghost iv-btn-exit" id="exitBtn">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M6 3H3.5A1.5 1.5 0 0 0 2 4.5v7A1.5 1.5 0 0 0 3.5 13H6M10 5l3 3-3 3M13 8H6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    End Session
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ════════ WORKSPACE ════════ -->
+    <div class="interview-page-wrapper">
+        <main class="interview-layout center-mode" id="workspace">
+
+            <!-- Sidebar -->
+            <aside class="sidebar-panel" id="sidebarPanel">
+                <div class="glass sidebar-card">
+                    <div class="persona">
+                        <div class="persona-avatar"><svg width="26" height="26" viewBox="0 0 32 32"><use href="#mm-mark" /></svg></div>
+                        <div>
+                            <h4 id="personaName">Senior Interviewer</h4>
+                            <p>Your interviewer</p>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-section">
+                        <h5>Focus areas</h5>
+                        <div class="focus-chips" id="focusChips"></div>
+                    </div>
+
+                    <div class="sidebar-section">
+                        <h5>What we're scoring</h5>
+                        <ul class="rubric-list">
+                            <li><span class="dot dot-green"></span><div><b>Communication</b><small>Clear, structured answers</small></div></li>
+                            <li><span class="dot dot-slate"></span><div><b>Technical depth</b><small>Trade-offs and reasoning</small></div></li>
+                            <li><span class="dot dot-amber"></span><div><b>Problem structuring</b><small>Break it down, then solve</small></div></li>
+                        </ul>
+                    </div>
+
+                    <div class="sidebar-section">
+                        <h5>Personal notes</h5>
+                        <textarea class="notes-area" id="notesArea" placeholder="Jot key points before you answer…"></textarea>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Chat + input -->
+            <section class="chat-panel">
+                <div class="progress-pill glass">
+                    <span class="progress-text">Question <b id="qCount">1</b> of <span id="qTotal">8</span></span>
+                    <div class="progress-segs" id="progressSegs"></div>
+                </div>
+
+                <p class="iv-persistence-status" id="persistenceStatus" role="status" aria-live="polite" hidden></p>
+
+                <div class="chat-history" id="chatHistory"></div>
+
+                <div class="glass input-dock" id="inputDock">
+                    <div class="dock-top">
+                        <div class="mode-tabs" id="modeTabs">
+                            <span class="mode-indicator" id="modeIndicator"></span>
+                            <button class="mode-tab active" data-mode="text">
+                                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M3 8h10M3 11.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>Text
+                            </button>
+                            <button class="mode-tab" data-mode="voice">
+                                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="6" y="1.8" width="4" height="8" rx="2" stroke="currentColor" stroke-width="1.5" /><path d="M3.5 7.8a4.5 4.5 0 0 0 9 0M8 12.3v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>Voice
+                            </button>
+                            <button class="mode-tab" data-mode="code">
+                                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>Code
+                            </button>
+                        </div>
+                        <span class="dock-hint" id="dockHint">Tip: structure it with STAR</span>
+                    </div>
+
+                    <div class="input-area">
+                        <!-- Text -->
+                        <div id="textInputWrap" class="mode-view active" data-view="text">
+                            <textarea id="textInput" class="input-box" placeholder="Type your answer…"></textarea>
+                            <div class="text-foot">
+                                <div class="star-chips" aria-label="Insert STAR prompt">
+                                    <button type="button" data-star="Situation: ">S<span>ituation</span></button>
+                                    <button type="button" data-star="Task: ">T<span>ask</span></button>
+                                    <button type="button" data-star="Action: ">A<span>ction</span></button>
+                                    <button type="button" data-star="Result: ">R<span>esult</span></button>
+                                </div>
+                                <span class="char-count"><span id="charCount">0</span> chars</span>
+                            </div>
+                        </div>
+
+                        <!-- Voice -->
+                        <div id="voiceInput" class="voice-box mode-view" data-view="voice">
+                            <div class="wave-wrap"><canvas id="wave" class="wave"></canvas></div>
+                            <div class="voice-controls">
+                                <button class="voice-orb" id="micBtn" aria-label="Start or stop recording">
+                                    <svg class="ic-mic" width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 2C10.34 2 9 3.34 9 5v6c0 1.66 1.34 3 3 3s3-1.34 3-3V5c0-1.66-1.34-3-3-3Zm7 9c0 3.87-3.13 7-7 7s-7-3.13-7-7H3c0 4.42 3.25 8.1 7.5 8.82V23h3v-3.18C17.75 19.1 21 15.42 21 11h-2Z" fill="currentColor" /></svg>
+                                    <svg class="ic-stop" width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor" /></svg>
+                                </button>
+                                <div class="voice-meta">
+                                    <div class="voice-status" id="voiceStatus">Tap the mic and start speaking</div>
+                                    <div class="voice-time" id="voiceTime">00:00</div>
+                                </div>
+                                <button class="iv-btn iv-btn-ghost iv-btn-sm" id="clearVoice" type="button">Clear</button>
+                            </div>
+                            <div class="transcript" id="transcript" contenteditable="true" spellcheck="true" data-placeholder="Your words appear here live — you can edit them before submitting."></div>
+                            <div class="voice-note" id="voiceNote"></div>
+                        </div>
+
+                        <!-- Code -->
+                        <div id="codeInput" class="code-note mode-view" data-view="code">
+                            <div class="code-note-icon">
+                                <svg width="22" height="22" viewBox="0 0 16 16" fill="none"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                            </div>
+                            <div>
+                                <b>Coding round is open</b>
+                                <p>Pick a language, write your solution in the editor and hit <kbd>Run Tests</kbd>. Submit when you're happy with it.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dock-actions">
+                        <span class="dock-kbd" id="dockKbd"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> to submit</span>
+                        <button class="iv-btn iv-btn-primary" id="submitBtn">
+                            <span id="submitLabel">Submit Answer</span>
+                            <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Code IDE -->
+            <section class="ide" id="codePanel">
+                <div class="ide-glow ide-glow-1"></div>
+                <div class="ide-glow ide-glow-2"></div>
+                <div class="ide-progress" id="ideProgress"></div>
+
+                <div class="ide-header">
+                    <div class="ide-left">
+                        <div class="ide-dots"><i></i><i></i><i></i></div>
+                        <div class="ide-file"><span class="lang-badge" id="fileBadge">JS</span><span id="fileName">solution.js</span></div>
+                    </div>
+                    <div class="ide-right">
+                        <div class="lang" id="langPicker">
+                            <button class="lang-btn" id="langBtn" aria-haspopup="listbox" aria-expanded="false">
+                                <span class="lang-badge" id="langBadge">JS</span>
+                                <span id="langName">JavaScript</span>
+                                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5 6 7.5l3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                            </button>
+                            <ul class="lang-menu" id="langMenu" role="listbox"></ul>
+                        </div>
+                        <button class="ide-icon-btn" id="resetCodeBtn" title="Reset to starter code" aria-label="Reset code">
+                            <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2.5 8a5.5 5.5 0 1 0 1.9-4.2M2.5 2.5v3h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        </button>
+                        <button class="run-btn" id="runTestsBtn">
+                            <svg class="ic-play" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.6v10.8a.6.6 0 0 0 .92.5l8.4-5.4a.6.6 0 0 0 0-1L4.92 2.1A.6.6 0 0 0 4 2.6Z" /></svg>
+                            <span class="spinner"></span>
+                            <span id="runLabel">Run Tests</span>
+                        </button>
+                    </div>
+                </div>
+
+                <details class="problem" open>
+                    <summary>
+                        <span class="problem-title">Two Sum</span>
+                        <span class="chip chip-easy">Easy</span>
+                        <span class="problem-sub">Arrays · Hash map</span>
+                    </summary>
+                    <div class="problem-body">
+                        <p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return the <b>indices</b> of the two numbers that add up to <code>target</code>. Each input has exactly one solution and you may not use the same element twice. Write a function named <code>solve</code>.</p>
+                        <pre>solve([2, 7, 11, 15], 9)  →  [0, 1]
+solve([3, 2, 4], 6)       →  [1, 2]</pre>
+                    </div>
+                </details>
+
+                <div class="ide-editor" id="editorHost"></div>
+
+                <div class="ide-console" id="testRunner">
+                    <div class="console-head">
+                        <div class="console-tabs">
+                            <button class="console-tab active" data-ctab="tests">Tests</button>
+                            <button class="console-tab" data-ctab="console">Console</button>
+                        </div>
+                        <div class="console-summary" id="consoleSummary"></div>
+                    </div>
+                    <div class="console-body" id="testBody">
+                        <div class="test-placeholder">Run your code to execute the test cases. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> works too.</div>
+                    </div>
+                </div>
+
+                <div class="ide-status">
+                    <span class="status-left"><i class="status-dot" id="statusDot"></i><span id="statusText">Ready</span></span>
+                    <span class="status-mid">Ln <b id="stLn">1</b>, Col <b id="stCol">1</b></span>
+                    <span class="status-right"><span id="stLang">JavaScript</span> · Spaces: 2 · UTF-8</span>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <footer class="iv-footer">
+        <span>MockMate<span class="logo-ai-mini">AI</span></span>
+        <span>Your session runs securely in your browser</span>
+    </footer>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="exitModal">
+        <div class="modal-card glass">
+            <div class="modal-logo"><svg width="44" height="44" viewBox="0 0 32 32"><use href="#mm-mark" /></svg></div>
+            <h3 id="modalTitle">End interview now?</h3>
+            <p id="modalText">You have answered <b id="modalQCount">0</b> of <span id="modalTotal">8</span> questions. If you end now, you'll still receive a full evaluation report.</p>
+            <div class="modal-actions">
+                <button class="iv-btn iv-btn-ghost" id="cancelExit">Keep going</button>
+                <button class="iv-btn iv-btn-primary" id="confirmExit">End &amp; get feedback</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script src="env.js"></script>
+    <script src="interview.js"></script>
+</body>
+
+</html>

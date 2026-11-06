@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Set up your interview — MockMate AI</title>
+    <meta name="description" content="Configure your mock interview: role, experience level, format, and personalization." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="setup.css" />
+    <link rel="stylesheet" href="theme.css" />
+    <script src="theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
+    <style>
+        /* Midnight Neutral Palette Override to match home page */
+        :root, html[data-theme="light"] {
+            --bg-primary:   #F8FAFC;
+            --bg-secondary: #F1F5F9;
+            --bg-tertiary:  #E2E8F0;
+            
+            --text-primary:   #0F172A;
+            --text-secondary: #1E293B;
+            --text-tertiary:  #334155;
+
+            --primary:         #1E293B;
+            --primary-dark:    #0F172A;
+            --primary-light:   #334155;
+            --primary-subtle:  rgba(30, 41, 59, 0.08);
+            --primary-glow:    rgba(30, 41, 59, 0.22);
+
+            --accent-teal:        #0E9F7E;
+            --accent-teal-subtle: rgba(14, 159, 126, 0.09);
+            --accent-cyan:        #0E9F7E;
+            --accent-cyan-subtle: rgba(14, 159, 126, 0.10);
+            --accent-mint:        #0E9F7E;
+            --accent-mint-subtle: rgba(14, 159, 126, 0.10);
+
+            --accent-amber:       #C2571A;
+            --accent-amber-subtle:rgba(194, 87, 26, 0.09);
+            --accent-rose:        #C2571A;
+            --accent-rose-subtle: rgba(194, 87, 26, 0.09);
+
+            --accent-blue:        #1E293B;
+            --accent-blue-subtle: rgba(30, 41, 59, 0.09);
+            --accent-violet:      #1E293B;
+        }
+
+        html[data-theme="dark"] {
+            --bg-primary:   #0B1B2B;
+            --bg-secondary: #091522;
+            --bg-tertiary:  #14283D;
+            
+            --text-primary:   #F8FAFC;
+            --text-secondary: #E2E8F0;
+            --text-tertiary:  #94A3B8;
+
+            --primary:         #34D399;
+            --primary-dark:    #0E9F7E;
+            --primary-light:   #6EE7B7;
+            --primary-subtle:  rgba(52, 211, 153, 0.12);
+            --primary-glow:    rgba(52, 211, 153, 0.28);
+        }
+    </style>
+</head>
+<body class="setup-body">
+
+    <!-- Legacy hooks: script.js still looks for these elements. They are hidden by setup.css.
+         Safe to delete once you confirm script.js null-checks them. -->
+    <div class="preloader" id="preloader" aria-hidden="true">
+        <div class="preloader-inner"><div class="preloader-bar"><div class="preloader-bar-fill" id="preloaderBarFill"></div></div></div>
+    </div>
+    <div class="cursor-follower" id="cursorFollower" aria-hidden="true"></div>
+    <div class="cursor-follower-ring" id="cursorFollowerRing" aria-hidden="true"></div>
+
+    <a class="skip-link" href="#setupMain">Skip to form</a>
+
+    <!-- ═══════════════════ TOP BAR ═══════════════════ -->
+    <nav class="app-topbar" id="navbar" aria-label="Primary">
+        <div class="app-topbar-inner">
+            <div class="app-topbar-left">
+                <a href="index.html" class="nav-logo" aria-label="MockMate AI home">
+                    <span class="logo-icon" aria-hidden="true">
+                        <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+                            <defs>
+                                <linearGradient id="mm-logo-grad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#34D399"/>
+                                    <stop offset="0.55" stop-color="#0E9F7E"/>
+                                    <stop offset="1" stop-color="#0A6B56"/>
+                                </linearGradient>
+                                <linearGradient id="mm-logo-sheen" x1="16" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#fff" stop-opacity="0.38"/>
+                                    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                                </linearGradient>
+                            </defs>
+                            <rect width="32" height="32" rx="9" fill="url(#mm-logo-grad)"/>
+                            <path d="M0 9a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v7H0z" fill="url(#mm-logo-sheen)"/>
+                            <path d="M9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-5.3L13 23.4V20H9.5A2.5 2.5 0 0 1 7 17.5v-6A2.5 2.5 0 0 1 9.5 9z" fill="#fff" fill-opacity="0.96"/>
+                            <path d="M11.6 14.8l3 3 5.4-5.9" stroke="#0A7A60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M25.6 2.8l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85z" fill="#fff"/>
+                        </svg>
+                    </span>
+                    <span>MockMate<span class="logo-ai">AI</span></span>
+                </a>
+                <span class="app-divider" aria-hidden="true"></span>
+                <span class="app-step-label">
+                    Home
+                    <svg class="crumb-sep" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3L11 8L6 13" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    New session
+                    <svg class="crumb-sep" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3L11 8L6 13" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <strong aria-current="page">Setup</strong>
+                </span>
+            </div>
+            <div class="app-topbar-right">
+                <button type="button" class="btn rounded-circle theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+                    <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+                </button>
+                <div class="nav-user-wrap" id="navUserWrap" style="display:none;">
+                    <a href="dashboard.html" class="nav-user-chip" id="navUserChip" title="Go to Dashboard">
+                        <span class="nav-avatar" id="navAvatar">U</span>
+                        <span class="nav-username" id="navUsername">User</span>
+                    </a>
+                    <button type="button" class="nav-logout-btn" id="navLogoutBtn" title="Log out" aria-label="Log out">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <a href="index.html" class="back-link">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3L5 8L10 13" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Home
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ═══════════════════ SETUP SCREEN ═══════════════════ -->
+    <div class="premium-bg" aria-hidden="true">
+        <div class="pb-aurora pb-a1"></div>
+        <div class="pb-aurora pb-a2"></div>
+        <div class="pb-aurora pb-a3"></div>
+        <div class="pb-aurora pb-a4"></div>
+        <div class="pb-grid"></div>
+        <div class="pb-particles">
+            <i style="--x:43%;--s:4px;--d:22s;--t:-20s"></i>
+            <i style="--x:8%;--s:3px;--d:29s;--t:-17s"></i>
+            <i style="--x:14%;--s:5px;--d:25s;--t:-1s"></i>
+            <i style="--x:66%;--s:4px;--d:16s;--t:-2s"></i>
+            <i style="--x:57%;--s:6px;--d:17s;--t:-7s"></i>
+            <i style="--x:13%;--s:8px;--d:22s;--t:-1s"></i>
+            <i style="--x:74%;--s:3px;--d:19s;--t:-20s"></i>
+            <i style="--x:82%;--s:8px;--d:16s;--t:-18s"></i>
+            <i style="--x:76%;--s:6px;--d:16s;--t:-7s"></i>
+            <i style="--x:7%;--s:8px;--d:29s;--t:-4s"></i>
+            <i style="--x:39%;--s:6px;--d:18s;--t:-17s"></i>
+            <i style="--x:17%;--s:8px;--d:20s;--t:-17s"></i>
+            <i style="--x:89%;--s:4px;--d:17s;--t:-18s"></i>
+            <i style="--x:75%;--s:4px;--d:21s;--t:-3s"></i>
+            <i style="--x:72%;--s:3px;--d:25s;--t:-1s"></i>
+            <i style="--x:81%;--s:4px;--d:23s;--t:-21s"></i>
+        </div>
+        <div class="pb-noise"></div>
+        <div class="pb-shine"></div>
+    </div>
+    <main class="setup-page">
+        <header class="setup-header animate-on-scroll">
+            <span class="setup-eyebrow"><i></i> Personalised mock interview</span>
+            <h1 class="hero-title setup-title">Set up your <span class="setup-title-accent">interview</span></h1>
+            <p class="setup-subtitle">Choose a role, level, and format. Questions and difficulty adjust to match.</p>
+        </header>
+
+        <div class="setup-layout">
+            <!-- ══════════ MAIN FORM ══════════ -->
+            <div class="setup-main" id="setupMain">
+
+                <!-- Section 1: Role and experience -->
+                <section class="setup-section animate-on-scroll" aria-labelledby="sec1Title">
+                    <div class="setup-section-head">
+                        <div class="setup-section-num" id="sectionNum1" aria-hidden="true">
+                            <span class="num-text">1</span>
+                            <svg class="num-check" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </div>
+                        <h2 class="setup-section-title" id="sec1Title">Interview basics</h2>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-group">
+                            <label class="field-label" for="roleTrigger">Role<span class="field-required" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+                            <div class="select-wrap" id="roleSelectWrap">
+                                <button type="button" class="select-trigger" id="roleTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="rolePanel">
+                                    <span id="roleTriggerText">Select a role</span>
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </button>
+                                <div class="select-panel" id="rolePanel" role="listbox" aria-label="Role">
+                                    <div class="select-option" data-value="Software Engineer">Software Engineer</div>
+                                    <div class="select-option" data-value="Frontend Developer">Frontend Developer</div>
+                                    <div class="select-option" data-value="Backend Developer">Backend Developer</div>
+                                    <div class="select-option" data-value="Full-Stack Developer">Full-Stack Developer</div>
+                                    <div class="select-option" data-value="Data Scientist / ML Engineer">Data Scientist / ML Engineer</div>
+                                    <div class="select-option" data-value="Product Manager">Product Manager</div>
+                                    <div class="select-option" data-value="DevOps / SRE">DevOps / SRE</div>
+                                    <div class="select-option" data-value="Other">Other</div>
+                                </div>
+                            </div>
+                            <input type="text" class="field-other-input" id="roleOtherInput" aria-label="Specify your role" placeholder="For example, Embedded Systems Engineer" />
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="levelTrigger">Experience level<span class="field-required" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+                            <div class="select-wrap" id="levelSelectWrap">
+                                <button type="button" class="select-trigger" id="levelTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="levelPanel">
+                                    <span id="levelTriggerText">Select your level</span>
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </button>
+                                <div class="select-panel" id="levelPanel" role="listbox" aria-label="Experience level">
+                                    <div class="select-option" data-value="Entry-level (0–1 yrs)">Entry-level (0–1 yrs)</div>
+                                    <div class="select-option" data-value="Junior (1–3 yrs)">Junior (1–3 yrs)</div>
+                                    <div class="select-option" data-value="Mid-level (3–5 yrs)">Mid-level (3–5 yrs)</div>
+                                    <div class="select-option" data-value="Senior (5–8 yrs)">Senior (5–8 yrs)</div>
+                                    <div class="select-option" data-value="Staff / Lead (8+ yrs)">Staff / Lead (8+ yrs)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 2: Interview type -->
+                <section class="setup-section animate-on-scroll" aria-labelledby="sec2Title">
+                    <div class="setup-section-head">
+                        <div class="setup-section-num" id="sectionNum2" aria-hidden="true">
+                            <span class="num-text">2</span>
+                            <svg class="num-check" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </div>
+                        <h2 class="setup-section-title" id="sec2Title">Interview type<span class="field-required" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h2>
+                    </div>
+                    <div class="type-cards" id="typeCards" role="radiogroup" aria-labelledby="sec2Title">
+                        <button type="button" class="type-card" data-value="Technical" role="radio" aria-checked="false">
+                            <span class="type-card-check" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                            <span class="type-card-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7 6L3 10L7 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 6L17 10L13 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                            <span class="type-card-title">Technical</span>
+                            <span class="type-card-desc">Data structures, algorithms, system design, and coding rounds.</span>
+                        </button>
+                        <button type="button" class="type-card" data-value="Behavioral" role="radio" aria-checked="false">
+                            <span class="type-card-check" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                            <span class="type-card-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 17V15C6 12.79 7.79 11 10 11C12.21 11 14 12.79 14 15V17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="6.5" r="3.5" stroke="currentColor" stroke-width="2"/></svg></span>
+                            <span class="type-card-title">Behavioral</span>
+                            <span class="type-card-desc">STAR-format questions about your past experience and decisions.</span>
+                        </button>
+                        <button type="button" class="type-card" data-value="Mixed" role="radio" aria-checked="false">
+                            <span class="type-card-check" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                            <span class="type-card-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="11" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="2"/><path d="M9 6H14C14.55 6 15 6.45 15 7V11M11 14H6C5.45 14 5 13.55 5 13V9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+                            <span class="type-card-title">Mixed</span>
+                            <span class="type-card-desc">Half technical, half behavioral. The most common real-world format.</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Section 3: Session options -->
+                <section class="setup-section animate-on-scroll" aria-labelledby="sec3Title">
+                    <div class="setup-section-head">
+                        <div class="setup-section-num" id="sectionNum3" aria-hidden="true">
+                            <span class="num-text">3</span>
+                            <svg class="num-check" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </div>
+                        <h2 class="setup-section-title" id="sec3Title">Session options</h2>
+                        <span class="setup-section-optional">Optional</span>
+                    </div>
+                    <div class="field-stack">
+                        <div class="field-group">
+                            <span class="field-label" id="lengthLabel">Session length</span>
+                            <div class="segmented" id="lengthControl" role="radiogroup" aria-labelledby="lengthLabel">
+                                <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="15">15 min</button>
+                                <button type="button" class="seg-btn selected" role="radio" aria-checked="true" data-value="30">30 min</button>
+                                <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="45">45 min</button>
+                            </div>
+                        </div>
+                        <div class="field-group">
+                            <span class="field-label" id="focusLabel">Focus areas<span class="field-hint">Choose any</span></span>
+                            <div class="chip-group" id="focusChips" role="group" aria-labelledby="focusLabel">
+                                <button type="button" class="chip" aria-pressed="false" data-value="Data structures">Data structures</button>
+                                <button type="button" class="chip" aria-pressed="false" data-value="Algorithms">Algorithms</button>
+                                <button type="button" class="chip" aria-pressed="false" data-value="System design">System design</button>
+                                <button type="button" class="chip" aria-pressed="false" data-value="Databases">Databases</button>
+                                <button type="button" class="chip" aria-pressed="false" data-value="Frontend">Frontend</button>
+                                <button type="button" class="chip" aria-pressed="false" data-value="Backend and APIs">Backend and APIs</button>
+                                <button type="button" class="chip" aria-pressed="false" data-value="Behavioral stories">Behavioral stories</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 4: Personalize -->
+                <section class="setup-section animate-on-scroll" aria-labelledby="sec4Title">
+                    <div class="setup-section-head">
+                        <div class="setup-section-num" id="sectionNum4" aria-hidden="true">
+                            <span class="num-text">4</span>
+                            <svg class="num-check" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </div>
+                        <h2 class="setup-section-title" id="sec4Title">Personalize your session</h2>
+                        <span class="setup-section-optional">Optional</span>
+                    </div>
+
+                    <div class="field-stack">
+                        <!-- Resume upload -->
+                        <div id="resumePanel">
+                            <div class="setup-feature-panel">
+                                <span class="field-label" id="resumeLabel">Resume</span>
+                                <p class="field-help">Questions will reference your projects and experience.</p>
+                                <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-labelledby="resumeLabel">
+                                    <input type="file" id="resumeFileInput" accept="application/pdf" hidden />
+                                    <div class="dropzone-icon" aria-hidden="true">
+                                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 13V3M10 3L6 7M10 3L14 7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 14V15C3 16.1 3.9 17 5 17H15C16.1 17 17 16.1 17 15V14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+                                    </div>
+                                    <div class="dropzone-title">Drop your resume here, or click to browse</div>
+                                    <div class="dropzone-hint">PDF, up to 5 MB</div>
+                                </div>
+                                <div class="dropzone-error" id="dropzoneError" role="alert">That file didn't upload. Use a PDF under 5 MB.</div>
+                                <div class="dropzone-success" id="dropzoneSuccess">
+                                    <div class="dropzone-success-icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                                    <div class="dropzone-success-text">
+                                        <span class="dropzone-success-name" id="resumeFileName">resume.pdf</span>
+                                        <span class="dropzone-success-sub">Resume attached. Questions will draw on it.</span>
+                                    </div>
+                                    <button type="button" class="dropzone-remove" id="resumeRemoveBtn">Remove</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Job description -->
+                        <div class="jd" id="jdBlock">
+                            <button type="button" class="jd-toggle" id="jdToggle" aria-expanded="false" aria-controls="jdPanel">
+                                Add job description
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </button>
+                            <div class="jd-panel" id="jdPanel" hidden>
+                                <label class="field-label" for="jdInput">Job description</label>
+                                <textarea class="field-textarea" id="jdInput" rows="6" maxlength="4000" placeholder="Paste the job description here"></textarea>
+                                <div class="field-meta">
+                                    <span>Questions will match the skills and responsibilities listed.</span>
+                                    <span id="jdCount">0 / 4000</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Interviewer style -->
+                        <div id="personaPanel">
+                            <div class="setup-feature-panel">
+                                <span class="field-label" id="styleLabel">Interviewer style</span>
+                                <p class="field-help">Sets the pace and how hard the interviewer pushes back.</p>
+                                <div class="persona-grid" id="personaGrid" role="radiogroup" aria-labelledby="styleLabel">
+                                    <button type="button" class="persona-card" data-value="Supportive" role="radio" aria-checked="false">
+                                        <span class="persona-check" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                        <span class="persona-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>
+                                        <span class="persona-body">
+                                            <span class="persona-name">Supportive</span>
+                                            <span class="persona-desc">Encouraging follow-ups, with hints when you're stuck.</span>
+                                        </span>
+                                        <span class="persona-spec"><span>Pace<b>Relaxed</b></span><span>Pushback<b>Gentle</b></span></span>
+                                    </button>
+                                    <button type="button" class="persona-card" data-value="Direct" role="radio" aria-checked="false">
+                                        <span class="persona-check" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                        <span class="persona-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+                                        <span class="persona-body">
+                                            <span class="persona-name">Direct</span>
+                                            <span class="persona-desc">Probes for precision and trade-offs.</span>
+                                        </span>
+                                        <span class="persona-spec"><span>Pace<b>Steady</b></span><span>Pushback<b>Firm</b></span></span>
+                                    </button>
+                                    <button type="button" class="persona-card" data-value="Fast-paced" role="radio" aria-checked="false">
+                                        <span class="persona-check" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                        <span class="persona-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                                        <span class="persona-body">
+                                            <span class="persona-name">Fast-paced</span>
+                                            <span class="persona-desc">Short questions and quick pivots. Practical answers win.</span>
+                                        </span>
+                                        <span class="persona-spec"><span>Pace<b>Rapid</b></span><span>Pushback<b>Moderate</b></span></span>
+                                    </button>
+                                    <button type="button" class="persona-card" data-value="Structured" role="radio" aria-checked="false">
+                                        <span class="persona-check" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                        <span class="persona-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span>
+                                        <span class="persona-body">
+                                            <span class="persona-name">Structured</span>
+                                            <span class="persona-desc">Rubric-first, with consistent depth across topics.</span>
+                                        </span>
+                                        <span class="persona-spec"><span>Pace<b>Measured</b></span><span>Pushback<b>Rigorous</b></span></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ══════════ SESSION SUMMARY (sticky) ══════════ -->
+            <aside class="setup-summary animate-on-scroll" id="setupSummary" aria-label="Session summary">
+                <div class="setup-summary-header">
+                    <h3>Session summary</h3>
+                    <p>Updates as you choose</p>
+                </div>
+                <div class="setup-summary-body">
+                    <div class="summary-row">
+                        <span class="summary-row-label">Role</span>
+                        <span class="summary-row-value pending" id="summaryRole">Not set</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-row-label">Experience</span>
+                        <span class="summary-row-value pending" id="summaryLevel">Not set</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-row-label">Format</span>
+                        <span class="summary-row-value pending" id="summaryType">Not set</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-row-label">Length</span>
+                        <span class="summary-row-value" id="summaryLength">30 min</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-row-label">Focus</span>
+                        <span class="summary-row-value pending" id="summaryFocus">Not set</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-row-label">Resume</span>
+                        <span class="summary-row-value pending" id="summaryResume">Not linked</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-row-label">Style</span>
+                        <span class="summary-row-value pending" id="summaryPersona">Default</span>
+                    </div>
+                </div>
+
+                <div class="summary-progress">
+                    <div class="progress-head"><span id="progressText">0 of 3 required</span></div>
+                    <div class="progress" role="presentation"><div class="progress-fill" id="progressFill"></div></div>
+                </div>
+
+                <div class="checklist">
+                    <div class="checklist-item" id="checkRole">
+                        <div class="checklist-dot"><svg width="9" height="9" viewBox="0 0 9 9" fill="none" aria-hidden="true"><path d="M1.5 4.5L3.5 6.5L7.5 2.5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                        Role
+                    </div>
+                    <div class="checklist-item" id="checkLevel">
+                        <div class="checklist-dot"><svg width="9" height="9" viewBox="0 0 9 9" fill="none" aria-hidden="true"><path d="M1.5 4.5L3.5 6.5L7.5 2.5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                        Experience level
+                    </div>
+                    <div class="checklist-item" id="checkType">
+                        <div class="checklist-dot"><svg width="9" height="9" viewBox="0 0 9 9" fill="none" aria-hidden="true"><path d="M1.5 4.5L3.5 6.5L7.5 2.5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                        Interview type
+                    </div>
+                </div>
+
+                <button type="button" class="setup-start-btn" id="startInterviewBtn" disabled>Start interview</button>
+                <p class="setup-start-hint" id="startHint">Complete the 3 required fields to start</p>
+            </aside>
+        </div>
+
+        <!-- ═══════════════════ FOOTER ═══════════════════ -->
+        <footer class="setup-footer">
+            <div class="setup-footer-inner">
+                <div class="setup-footer-brand">MockMate<span class="logo-ai">AI</span></div>
+                <div class="setup-footer-links">
+                    <a href="index.html">Home</a>
+                    <a href="dashboard.html">Dashboard</a>
+                    <a href="index.html#features">Features</a>
+                    <a href="index.html#how-it-works">How it works</a>
+                    <a href="#">Privacy</a>
+                    <a href="#">Terms</a>
+                </div>
+                <span class="setup-footer-copy">&copy; 2026 MockMate AI</span>
+            </div>
+        </footer>
+    </main>
+
+    <!-- ═══════════════════ LAUNCH TRANSITION ═══════════════════ -->
+    <div class="launch-overlay" id="launchOverlay" role="status" aria-live="polite">
+        <div class="launch-inner">
+            <div class="launch-orb">
+                <div class="launch-ring"></div>
+                <svg class="launch-logo" width="34" height="34" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <rect width="32" height="32" rx="9" fill="url(#mm-logo-grad)"/>
+                    <path d="M0 9a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v7H0z" fill="url(#mm-logo-sheen)"/>
+                    <path d="M9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-5.3L13 23.4V20H9.5A2.5 2.5 0 0 1 7 17.5v-6A2.5 2.5 0 0 1 9.5 9z" fill="#fff" fill-opacity="0.96"/>
+                    <path d="M11.6 14.8l3 3 5.4-5.9" stroke="#0A7A60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M25.6 2.8l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85z" fill="#fff"/>
+                </svg>
+            </div>
+            <div class="launch-msg" id="launchMsg">Setting up your session…</div>
+            <div class="launch-bar" aria-hidden="true"><div class="launch-bar-fill" id="launchBarFill"></div></div>
+        </div>
+    </div>
+
+    <!-- Supabase CDN & Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script src="env.js"></script>
+
+    <!-- GSAP + script.js + Mascot + setup.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.7/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.7/ScrollTrigger.min.js"></script>
+    <script src="script.js"></script>
+    <script src="mascot.js"></script>
+    <script src="setup.js"></script>
+</body>
+</html>

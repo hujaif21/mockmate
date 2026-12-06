@@ -10,17 +10,18 @@
     <title>Feedback Report — MockMate AI</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="premium-bg.css" />
-    <link rel="stylesheet" href="feedback.css" />
-    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="feedback.css?v=20261125_19" />
+    <link rel="stylesheet" href="theme.css?v=20261125_19" />
     <script src="theme.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="supabase-client.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
     <script src="premium-bg.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
 </head>
@@ -51,11 +52,14 @@
                     <span>MockMate<span class="logo-ai">AI</span></span>
                 </a>
                 <span class="fb-sep"></span>
-                <span class="fb-crumb">Feedback report</span>
+                <span class="fb-crumb">Executive Feedback Report</span>
                 <span class="fb-mode-badge" id="modeBadge" hidden></span>
             </div>
             <div class="fb-right">
                 <span class="plan-pill" id="dbStatusBadge" style="display:inline-flex;align-items:center;gap:6px;background:rgba(14,159,126,0.15);color:#0E9F7E;border:1px solid rgba(14,159,126,0.3);padding:4px 12px;border-radius:999px;font-size:0.75rem;font-weight:700;"><i class="bi bi-cloud-arrow-up"></i> Syncing...</span>
+                <button type="button" class="btn rounded-circle theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+                    <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+                </button>
                 <a href="dashboard.html" class="fb-btn fb-btn-ghost" id="backTop">
                     <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     Dashboard
@@ -68,16 +72,46 @@
         <!-- Loading state -->
         <div class="fb-loading" id="loading">
             <div class="fb-loading-orb"><svg width="46" height="46" viewBox="0 0 32 32"><use href="#mm-mark" /></svg></div>
-            <b>Analyzing your session…</b>
-            <span>Scoring communication, structure and technical depth</span>
+            <b id="loadingTitle">Evaluating your interview session…</b>
+            <span id="loadingSub">Generating FAANG hiring verdict, 6-axis matrix & model answers</span>
             <div class="fb-loading-bar"><i></i></div>
         </div>
 
         <div id="report" hidden>
             <div class="fb-banner" id="banner" hidden></div>
 
-            <!-- Hero -->
+            <!-- 1. Executive Hiring Verdict Hero Card -->
             <section class="glass fb-hero" id="hero"></section>
+
+            <!-- 2. Competency Radar & Skill Benchmarks Grid -->
+            <section class="glass fb-competency-section" id="competencySection">
+                <div class="fb-comp-grid">
+                    <!-- 6-Axis Spider / Radar Chart -->
+                    <div class="fb-radar-card">
+                        <div class="fb-section-head">
+                            <div>
+                                <span class="fb-eyebrow">DIAGNOSTIC MATRIX</span>
+                                <h2>6-Axis Competency Radar</h2>
+                            </div>
+                            <span class="fb-pill-tag"><i class="bi bi-cpu"></i> AI Calibrated</span>
+                        </div>
+                        <div class="fb-radar-wrap" id="radarWrap">
+                            <!-- SVG Radar Chart injected here -->
+                        </div>
+                    </div>
+                    <!-- Rubric Scores -->
+                    <div class="fb-rubric-card">
+                        <div class="fb-section-head">
+                            <div>
+                                <span class="fb-eyebrow">CORE METRICS</span>
+                                <h2>Skill Benchmarks</h2>
+                            </div>
+                            <span id="rubricNote"></span>
+                        </div>
+                        <div class="fb-rubric" id="rubric"></div>
+                    </div>
+                </div>
+            </section>
 
             <section class="glass fb-progress-strip" id="feedbackProgress">
                 <div class="fb-progress-copy"><span class="fb-eyebrow">YOUR GROWTH</span><h2>Progress across sessions</h2><p>Compare this session with your earlier practice scores and choose what to work on next.</p></div>
@@ -87,24 +121,37 @@
 
             <div class="fb-grid">
                 <div class="fb-main">
-                    <section id="rubricSection">
-                        <div class="fb-section-head"><h2>Rubric scores</h2><span id="rubricNote"></span></div>
-                        <div class="fb-rubric" id="rubric"></div>
+                    <!-- 4. Tailored 7-Day Action Roadmap -->
+                    <section id="roadmapSection" class="glass fb-roadmap-section">
+                        <div class="fb-section-head">
+                            <div>
+                                <span class="fb-eyebrow">ACTIONABLE ACCELERATOR</span>
+                                <h2>7-Day Interview Readiness Sprint</h2>
+                            </div>
+                            <div class="fb-roadmap-progress-badge">
+                                <span id="roadmapProgressText">0 of 7 completed</span>
+                                <div class="fb-mini-bar"><i id="roadmapProgressBar" style="width: 0%"></i></div>
+                            </div>
+                        </div>
+                        <div class="fb-roadmap-list" id="roadmapList"></div>
                     </section>
 
-                    <section id="actionsSection">
-                        <div class="fb-section-head"><h2>Your 3 action items</h2><span>Tick them off as you practise</span></div>
-                        <ol class="fb-actions" id="actions"></ol>
-                    </section>
-
+                    <!-- 3. Interactive Answer Breakdown with Model Answers -->
                     <section id="breakdownSection">
-                        <div class="fb-section-head"><h2>Question breakdown</h2><span id="breakdownNote"></span></div>
+                        <div class="fb-section-head">
+                            <div>
+                                <span class="fb-eyebrow">QUESTION-BY-QUESTION</span>
+                                <h2>STAR Audit & Model Answers</h2>
+                            </div>
+                            <span id="breakdownNote"></span>
+                        </div>
                         <div class="fb-breakdown" id="breakdown"></div>
                     </section>
                 </div>
 
+                <!-- Sidebar -->
                 <aside class="fb-side" id="side">
-                    <!-- Retry -->
+                    <!-- Retry Card -->
                     <div class="glass fb-card" id="retryCard">
                         <div class="fb-card-title">
                             <span class="fb-ico"><svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M2.5 8a5.5 5.5 0 1 0 1.9-4.2M2.5 2.5v3h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
@@ -122,24 +169,28 @@
                         <p class="fb-hint" id="retryHint">Same type and difficulty. A quick round, not a full session.</p>
                     </div>
 
-                    <!-- Export -->
+                    <!-- Export & Share Card -->
                     <div class="glass fb-card" id="exportCard">
                         <div class="fb-card-title">
-                            <span class="fb-ico"><svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-                            <div><h3>Export report</h3><p>Download a PDF copy</p></div>
+                            <span class="fb-ico"><i class="bi bi-file-earmark-pdf-fill"></i></span>
+                            <div><h3>Export & Share</h3><p>Official candidate feedback packet</p></div>
                         </div>
-                        <div class="fb-tip-wrap" id="exportWrap">
+                        <div class="fb-export-actions">
                             <button class="fb-btn fb-btn-primary fb-block" id="exportBtn">
-                                <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 13h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                <i class="bi bi-download"></i>
                                 <span class="spin"></span>
                                 <span id="exportLabel">Download Full PDF</span>
                             </button>
+                            <button class="fb-btn fb-btn-ghost fb-block" id="copySummaryBtn" style="margin-top: 10px;">
+                                <i class="bi bi-clipboard" id="copyIcon"></i>
+                                <span id="copySummaryLabel">Copy Executive Summary</span>
+                            </button>
                         </div>
-                        <p class="fb-hint" id="exportHint">Free instant export: complete interview transcript, rubric scores, and question breakdown.</p>
+                        <p class="fb-hint" id="exportHint">Includes hiring verdict, 6-axis matrix, STAR evaluations, and staff-level model answers.</p>
                     </div>
 
                     <a href="dashboard.html" class="fb-btn fb-btn-ghost fb-block" id="backSide">
-                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        <i class="bi bi-arrow-left"></i>
                         Back to Dashboard
                     </a>
                 </aside>
@@ -159,7 +210,7 @@
 
     <div class="toast" id="toast" role="status"></div>
     <script src="env.js"></script>
-    <script src="feedback.js?v=20261029_04"></script>
+    <script src="feedback.js?v=20261125_19"></script>
 </body>
 
 </html>

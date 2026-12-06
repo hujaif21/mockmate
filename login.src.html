@@ -85,11 +85,16 @@
                     <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     <span>Back to home</span>
                 </a>
-                <nav class="auth-tabs" data-active="0" aria-label="Account">
-                    <span class="ind"></span>
-                    <a href="login.html" class="active" aria-current="page">Sign in</a>
-                    <a href="register.html">Create account</a>
-                </nav>
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <button type="button" class="btn rounded-circle theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+                        <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+                    </button>
+                    <nav class="auth-tabs" data-active="0" aria-label="Account">
+                        <span class="ind"></span>
+                        <a href="login.html" class="active" aria-current="page">Sign in</a>
+                        <a href="register.html">Create account</a>
+                    </nav>
+                </div>
             </div>
 
             <header class="auth-head">

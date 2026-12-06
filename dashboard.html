@@ -1,94 +1,367 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#061410">
-  <title>My Progress Dashboard — MockMate AI</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="premium-bg.css"><link rel="stylesheet" href="dashboard.css">
-  <link rel="stylesheet" href="theme.css"><script src="theme.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
-  <script src="premium-bg.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="supabase-client.js" defer></script>
-  <script src="dashboard.js" defer></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Candidate Performance Hub — MockMate AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="premium-bg.css" />
+    <link rel="stylesheet" href="dashboard.css?v=20261125_19" />
+    <link rel="stylesheet" href="theme.css?v=20261125_19" />
+    <script src="theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous" defer></script>
+    <script src="premium-bg.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="supabase-client.js" defer></script>
+    <script src="dashboard.js?v=20261113_15" defer></script>
 </head>
+
 <body class="dash-body">
-  <!-- MockMate logo (same mark as the login page) -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <linearGradient id="mm-au-g" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34D399"/><stop offset="0.55" stop-color="#0E9F7E"/><stop offset="1" stop-color="#0A6B56"/></linearGradient>
-      <linearGradient id="mm-au-s" x1="16" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0.38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <symbol id="mm-mark" viewBox="0 0 32 32">
-        <rect width="32" height="32" rx="9" fill="url(#mm-au-g)"/>
-        <path d="M0 9a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v7H0z" fill="url(#mm-au-s)"/>
-        <path d="M9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-5.3L13 23.4V20H9.5A2.5 2.5 0 0 1 7 17.5v-6A2.5 2.5 0 0 1 9.5 9z" fill="#fff" fill-opacity="0.96"/>
-        <path d="M11.6 14.8l3 3 5.4-5.9" stroke="#0A7A60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <path d="M25.6 2.8l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85z" fill="#fff"/>
-      </symbol>
-    </defs>
-  </svg>
 
-  <header class="dash-nav">
-    <a class="dash-logo" href="index.html" aria-label="MockMate AI home"><svg class="mk" width="34" height="34" viewBox="0 0 32 32"><use href="#mm-mark"/></svg><span>MockMate<span class="pill">AI</span></span></a>
-    <nav class="dash-nav-mid" aria-label="Dashboard sections"><a href="#progress" class="on">Progress</a><a href="#skills">Skills</a><a href="#skill-coach">Coach</a><a href="#history">History</a></nav>
-    <div class="dash-nav-right"><span class="dash-live"><i></i> YOUR GROWTH SPACE</span><a class="dash-btn dash-btn-primary dash-btn-sm" href="setup.html">New practice <span>↗</span></a><a class="dash-nav-link" href="index.html#features">Home</a><span class="dash-avatar" id="avatar" title="Your profile">A</span></div>
-  </header>
+    <!-- MockMate Brand Mark SVG Definition -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <linearGradient id="mm-au-g" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#34D399" /><stop offset="0.55" stop-color="#0E9F7E" /><stop offset="1" stop-color="#0A6B56" /></linearGradient>
+            <linearGradient id="mm-au-s" x1="16" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0.38" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></linearGradient>
+            <symbol id="mm-mark" viewBox="0 0 32 32">
+                <rect width="32" height="32" rx="9" fill="url(#mm-au-g)" />
+                <path d="M0 9a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v7H0z" fill="url(#mm-au-s)" />
+                <path d="M9.5 9h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5h-5.3L13 23.4V20H9.5A2.5 2.5 0 0 1 7 17.5v-6A2.5 2.5 0 0 1 9.5 9z" fill="#fff" fill-opacity="0.96" />
+                <path d="M11.6 14.8l3 3 5.4-5.9" stroke="#0A7A60" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                <path d="M25.6 2.8l.85 2.15 2.15.85-2.15.85-.85 2.15-.85-2.15-2.15-.85 2.15-.85z" fill="#fff" />
+            </symbol>
+        </defs>
+    </svg>
 
-  <main class="dash-wrap">
-    <section class="dash-welcome">
-      <div class="dash-welcome-copy">
-        <p class="dash-eyebrow"><span class="dash-eyebrow-dot"></span> PERSONAL PERFORMANCE HUB <span class="dash-demo-tag" id="demoTag" hidden>SAMPLE DATA</span></p>
-        <h1 id="welcomeTitle">Your progress, <em>in focus.</em></h1>
-        <p class="dash-subtitle" id="welcomeSub">Every practice session is a step forward. See your growth, find your next focus, and build skills that last.</p>
-        <div class="dash-welcome-actions"><a href="setup.html" class="dash-btn dash-btn-primary">Start a practice <span>↗</span></a><a href="#skill-coach" class="dash-btn dash-btn-quiet">Explore skill coach <span>↓</span></a></div>
-      </div>
-      <div class="dash-hero-art" aria-hidden="true">
-        <div class="hero-glow"></div><div class="dash-orbit orbit-one"></div><div class="dash-orbit orbit-two"></div>
-        <img class="hero-mascot" src="mascot.png" alt="" decoding="async">
-        <div class="hero-chip chip-a"><b id="chipDelta">+0</b><span>this week</span></div>
-        <div class="hero-chip chip-b"><b id="chipTop">Clarity</b><span>top skill</span></div>
-        <i class="orb-spark spark-a">✦</i><i class="orb-spark spark-b">✧</i>
-      </div>
-    </section>
+    <!-- Top Navigation -->
+    <header class="dash-nav">
+        <a class="dash-logo" href="index.html" aria-label="MockMate AI home">
+            <svg class="mk" width="34" height="34" viewBox="0 0 32 32"><use href="#mm-mark" /></svg>
+            <span>MockMate<span class="pill">AI</span></span>
+        </a>
+        <nav class="dash-nav-mid" aria-label="Dashboard sections">
+            <a href="#welcome" class="on">Overview</a>
+            <a href="#sprint">7-Day Sprint</a>
+            <a href="#drills">Quick Drills</a>
+            <a href="#progress">Improvement</a>
+            <a href="#vault">Study Vault</a>
+            <a href="#history">History</a>
+        </nav>
+        <div class="dash-nav-right">
+            <span class="dash-live"><i class="dash-live-dot"></i> CLOUD READY</span>
+            <button type="button" class="btn rounded-circle theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+                <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+            </button>
+            <a class="dash-btn dash-btn-primary dash-btn-sm" href="setup.html">
+                <i class="bi bi-play-circle-fill"></i> New Practice
+            </a>
+            <span class="dash-avatar" id="avatar" title="Your Profile">C</span>
+        </div>
+    </header>
 
-    <section class="dash-stats" aria-label="Your activity summary">
-      <article class="dash-stat"><div class="dash-stat-top"><span>Practice sessions</span><span class="dash-stat-icon">◷</span></div><strong id="statSessions">0</strong><div class="dash-stat-foot"><small id="statSessionsNote">Your journey starts here</small><span class="dash-delta" id="dSessions"></span></div><svg class="spark" id="spSessions" viewBox="0 0 120 34" preserveAspectRatio="none"></svg></article>
-      <article class="dash-stat"><div class="dash-stat-top"><span>Latest score</span><span class="dash-stat-icon">↗</span></div><strong><span id="statScore">—</span><small class="dash-outof" id="scoreOutOf"></small></strong><div class="dash-stat-foot"><small id="statScoreNote">Complete a session to get a score</small><span class="dash-delta" id="dScore"></span></div><svg class="spark" id="spScore" viewBox="0 0 120 34" preserveAspectRatio="none"></svg></article>
-      <article class="dash-stat"><div class="dash-stat-top"><span>Average score</span><span class="dash-stat-icon">✳</span></div><strong><span id="statAvg">—</span><small class="dash-outof" id="avgOutOf"></small></strong><div class="dash-stat-foot"><small>Across all sessions</small><span class="dash-delta" id="dAvg"></span></div><svg class="spark" id="spAvg" viewBox="0 0 120 34" preserveAspectRatio="none"></svg></article>
-      <article class="dash-stat"><div class="dash-stat-top"><span>Practice streak</span><span class="dash-stat-icon">♨</span></div><strong><span id="statStreak">0</span><small class="dash-outof">days</small></strong><div class="dash-stat-foot"><small id="statStreakNote">One session can start it</small><span class="dash-delta" id="dStreak"></span></div><svg class="spark" id="spStreak" viewBox="0 0 120 34" preserveAspectRatio="none"></svg></article>
-    </section>
+    <main class="dash-wrap">
 
-    <section class="dash-panel dash-progress-panel" id="progress">
-      <div class="dash-section-heading"><div><p class="dash-eyebrow">THE BIG PICTURE</p><h2>Your improvement graph</h2><p>Track how your interview performance changes across practice sessions.</p></div><div class="dash-tabs" id="metricTabs" role="tablist"></div></div>
-      <div class="dash-chart-layout"><div class="dash-chart" id="progressChart"><div class="dash-empty-chart"><span>↗</span><b>Your progress will appear here</b><p>Complete your first mock interview to create your starting point. Keep practising to see your trend.</p><a href="setup.html">Start your first session →</a></div><div class="dash-tip" id="chartTip" hidden></div></div><div class="dash-chart-legend"><span><i class="legend-line"></i> <b id="legendName">Overall performance</b></span><span class="dash-chart-note">Scores are estimates from your saved practice answers, not a formal certification.</span></div></div>
-    </section>
+        <!-- 1. Hero Section with Beloved Mascot & FAANG Readiness Badge -->
+        <section class="dash-welcome" id="welcome">
+            <div class="dash-welcome-copy">
+                <div class="dash-hero-badges">
+                    <span class="dash-eyebrow-pill"><i class="bi bi-shield-check"></i> PERFORMANCE HUB</span>
+                    <!-- FAANG Readiness Badge in Hero -->
+                    <div class="readiness-inline-pill" id="heroReadinessPill">
+                        <span class="verdict-tier-badge verdict-hire" id="tierLabel">HIRE</span>
+                        <span class="readiness-pct" id="readinessScore">84%</span>
+                        <small>FAANG Calibration</small>
+                    </div>
+                </div>
 
-    <section class="dash-two-col" id="skills">
-      <article class="dash-panel skill-panel"><div class="dash-section-heading"><div><p class="dash-eyebrow">YOUR SKILL MIX</p><h2>Skill snapshot</h2><p>See what is going well and what deserves attention next.</p></div></div><div id="skillBars" class="dash-skill-bars"><div class="dash-empty-inline">Your skill snapshot will appear after your first practice session.</div></div></article>
-      <div class="dash-stack">
-        <article class="dash-panel focus-panel"><div class="dash-section-heading"><div><p class="dash-eyebrow">YOUR NEXT MOVE</p><h2>Focus for your next session</h2><p>Small, targeted practice beats trying to fix everything at once.</p></div><span class="focus-burst">✦</span></div><div id="nextFocus" class="dash-focus-content"><div class="dash-focus-number">01</div><h3>Build your baseline</h3><p>Complete a mock interview so MockMate can identify your strongest skill and the most useful area to practise next.</p><a class="dash-text-link" href="setup.html">Choose a practice →</a></div></article>
-        <article class="dash-panel goal-panel"><div class="goal-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" class="ring-bg"/><circle cx="40" cy="40" r="32" class="ring-fg" id="goalRing"/></svg><b id="goalNum">0/5</b></div><div><p class="dash-eyebrow">WEEKLY GOAL</p><h3 id="goalTitle">Practise 5 times this week</h3><p id="goalNote">Short, regular sessions build confidence fastest.</p></div></article>
-      </div>
-    </section>
+                <h1 id="welcomeTitle">Welcome back, <em>Candidate.</em></h1>
+                <p class="dash-subtitle" id="welcomeSub">
+                    Every practice session sharpens your edge. Track your streak, conquer daily action sprints, and review verified Staff Engineer model answers.
+                </p>
 
-    <section class="dash-panel dash-activity-panel"><div class="dash-section-heading"><div><p class="dash-eyebrow">CONSISTENCY</p><h2>Practice activity</h2><p>Your last 12 weeks of practice. Darker squares mean more sessions that day.</p></div><span class="dash-chip dash-chip-green" id="activityChip">12 WEEKS</span></div><div class="heat-wrap"><div class="heat" id="heat" role="img" aria-label="Practice activity over the last 12 weeks"></div><div class="heat-legend"><span>Less</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>More</span></div></div></section>
+                <div class="dash-welcome-actions">
+                    <a href="setup.html" class="dash-btn dash-btn-primary">
+                        <i class="bi bi-play-fill"></i> Start New Practice <span>↗</span>
+                    </a>
+                    <a href="#drills" class="dash-btn dash-btn-quiet">
+                        <i class="bi bi-lightning-charge"></i> Quick 5-Min Drill
+                    </a>
+                    <a href="feedback.html" class="dash-btn dash-btn-quiet" id="latestReportBtn">
+                        <i class="bi bi-file-earmark-text"></i> Latest Report ↗
+                    </a>
+                </div>
+            </div>
 
-    <section class="dash-panel dash-coach-panel" id="skill-coach"><div class="dash-section-heading"><div><p class="dash-eyebrow">PRACTISE WITH PURPOSE</p><h2>Your personal skill coach</h2><p>Simple exercises you can use to improve communication and other important skills.</p></div><span class="dash-chip dash-chip-green">ACTION PLAN</span></div><div class="dash-coach-grid" id="coachGrid">
-      <article class="dash-coach-card"><span class="coach-icon">◉</span><div class="coach-card-top"><span class="coach-tag">COMMUNICATION</span><span>01</span></div><h3>Say it clearly</h3><p>Answer one question in 60 seconds. Start with your main point, explain it in two or three sentences, then finish with an example.</p><div class="coach-drill"><b>Try this</b><span>“My main point is… The reason is… For example…”</span></div></article>
-      <article class="dash-coach-card"><span class="coach-icon">⌘</span><div class="coach-card-top"><span class="coach-tag">STRUCTURE</span><span>02</span></div><h3>Use the STAR method</h3><p>Make stories easy to follow: Situation, Task, Action and Result. Spend the most time explaining what you did and what changed.</p><div class="coach-drill"><b>Try this</b><span>Tell one project story in four STAR steps.</span></div></article>
-      <article class="dash-coach-card"><span class="coach-icon">〰</span><div class="coach-card-top"><span class="coach-tag">FLUENCY & CONFIDENCE</span><span>03</span></div><h3>Pause, don't rush</h3><p>Record a short answer. Speak a little slower, breathe between ideas and replace filler words with a one-second pause.</p><div class="coach-drill"><b>Try this</b><span>Record twice and compare pace and clarity.</span></div></article>
-      <article class="dash-coach-card"><span class="coach-icon">✧</span><div class="coach-card-top"><span class="coach-tag">VOCABULARY</span><span>04</span></div><h3>Choose precise words</h3><p>Learn three useful words or phrases for your field. Use each in a sentence rather than memorising a long list.</p><div class="coach-drill"><b>Try this</b><span>Explain one technical concept in plain English.</span></div></article>
-      <article class="dash-coach-card"><span class="coach-icon">◎</span><div class="coach-card-top"><span class="coach-tag">ACTIVE LISTENING</span><span>05</span></div><h3>Answer the real question</h3><p>Before answering, identify the key request. If a question is unclear, briefly clarify it instead of guessing.</p><div class="coach-drill"><b>Try this</b><span>Repeat the question in your own words, then answer.</span></div></article>
-      <article class="dash-coach-card"><span class="coach-icon">▱</span><div class="coach-card-top"><span class="coach-tag">PRESENTATION</span><span>06</span></div><h3>Make ideas memorable</h3><p>Organise a short presentation around one message, three supporting points and a clear closing takeaway.</p><div class="coach-drill"><b>Try this</b><span>Explain an idea in 3 slides or 90 seconds.</span></div></article>
-    </div></section>
+            <!-- The Beloved Floating Mascot Art -->
+            <div class="dash-hero-art" aria-hidden="true">
+                <div class="hero-glow"></div>
+                <div class="dash-orbit orbit-one"></div>
+                <div class="dash-orbit orbit-two"></div>
+                <img class="hero-mascot" src="mascot.png" alt="MockMate AI Mascot" decoding="async" />
+                <div class="hero-chip chip-a"><b id="chipDelta">+0</b><span>this week</span></div>
+                <div class="hero-chip chip-b"><b id="chipTop">Clarity</b><span>top skill</span></div>
+                <i class="orb-spark spark-a">✦</i>
+                <i class="orb-spark spark-b">✧</i>
+            </div>
+        </section>
 
-    <section class="dash-panel dash-history-panel" id="history"><div class="dash-section-heading"><div><p class="dash-eyebrow">KEEP THE MOMENTUM</p><h2>Recent practice sessions</h2><p>Return to a report to review detailed feedback and action items.</p></div><a href="setup.html" class="dash-text-link">Practise again ↗</a></div><div id="recentSessions" class="dash-recent-list"><div class="dash-empty-inline">Your completed sessions and feedback reports will show up here.</div></div></section>
+        <!-- 2. Four Key Stats -->
+        <section class="dash-stats" aria-label="Activity summary">
+            <article class="dash-stat">
+                <div class="dash-stat-top">
+                    <span>Practice Sessions</span>
+                    <span class="dash-stat-icon"><i class="bi bi-camera-video"></i></span>
+                </div>
+                <strong id="statSessions">0</strong>
+                <div class="dash-stat-foot">
+                    <small id="statSessionsNote">Your journey starts here</small>
+                    <span class="dash-delta" id="dSessions"></span>
+                </div>
+                <svg class="spark" id="spSessions" viewBox="0 0 120 34" preserveAspectRatio="none"></svg>
+            </article>
 
-    <footer class="dash-footer"><a class="dash-logo dash-logo-sm" href="index.html"><svg class="mk" width="26" height="26" viewBox="0 0 32 32"><use href="#mm-mark"/></svg><span>MockMate<span class="pill">AI</span></span></a><span>Progress is built one practice at a time.</span><a href="feedback.html">Latest feedback ↗</a></footer>
-  </main>
+            <article class="dash-stat">
+                <div class="dash-stat-top">
+                    <span>Latest Score</span>
+                    <span class="dash-stat-icon"><i class="bi bi-speedometer2"></i></span>
+                </div>
+                <strong><span id="statScore">—</span><small class="dash-outof" id="scoreOutOf"></small></strong>
+                <div class="dash-stat-foot">
+                    <small id="statScoreNote">Awaiting session</small>
+                    <span class="dash-delta" id="dScore"></span>
+                </div>
+                <svg class="spark" id="spScore" viewBox="0 0 120 34" preserveAspectRatio="none"></svg>
+            </article>
+
+            <article class="dash-stat">
+                <div class="dash-stat-top">
+                    <span>Average Score</span>
+                    <span class="dash-stat-icon"><i class="bi bi-graph-up-arrow"></i></span>
+                </div>
+                <strong><span id="statAvg">—</span><small class="dash-outof" id="avgOutOf"></small></strong>
+                <div class="dash-stat-foot">
+                    <small>Lifetime trajectory</small>
+                    <span class="dash-delta" id="dAvg"></span>
+                </div>
+                <svg class="spark" id="spAvg" viewBox="0 0 120 34" preserveAspectRatio="none"></svg>
+            </article>
+
+            <article class="dash-stat">
+                <div class="dash-stat-top">
+                    <span>Practice Streak</span>
+                    <span class="dash-stat-icon"><i class="bi bi-fire"></i></span>
+                </div>
+                <strong><span id="statStreak">0</span><small class="dash-outof">days</small></strong>
+                <div class="dash-stat-foot">
+                    <small id="statStreakNote">Daily practice builds fluency</small>
+                    <span class="dash-delta" id="dStreak"></span>
+                </div>
+                <svg class="spark" id="spStreak" viewBox="0 0 120 34" preserveAspectRatio="none"></svg>
+            </article>
+        </section>
+
+        <!-- 3. Core Two-Column Power Row -->
+        <section class="dash-two-col">
+            <!-- Left Column: 7-Day Sprint Accelerator + Improvement Chart -->
+            <div class="dash-col-stack">
+                <!-- Active 7-Day Sprint Tracker -->
+                <article class="dash-panel sprint-panel" id="sprint">
+                    <div class="dash-section-heading">
+                        <div>
+                            <p class="dash-eyebrow">DAILY ACCELERATOR</p>
+                            <h2>Active 7-Day Readiness Sprint</h2>
+                        </div>
+                        <div class="sprint-progress-pill">
+                            <span id="sprintProgressText">0 / 7 Days</span>
+                        </div>
+                    </div>
+
+                    <div class="sprint-bar-wrap">
+                        <div class="sprint-bar-track">
+                            <i id="sprintBarFill" style="width: 0%;"></i>
+                        </div>
+                    </div>
+
+                    <div class="sprint-list" id="sprintList">
+                        <!-- Dynamic Day 1 to Day 7 items -->
+                    </div>
+                </article>
+
+                <!-- Improvement Trend Chart -->
+                <article class="dash-panel progress-panel" id="progress">
+                    <div class="dash-section-heading">
+                        <div>
+                            <p class="dash-eyebrow">LONGITUDINAL CURVE</p>
+                            <h2>Improvement Trend</h2>
+                        </div>
+                        <div class="dash-tabs" id="metricTabs" role="tablist"></div>
+                    </div>
+                    <div class="dash-chart-layout">
+                        <div class="dash-chart" id="progressChart">
+                            <div class="dash-empty-chart">
+                                <span>↗</span>
+                                <b>Your trajectory will appear here</b>
+                                <p>Complete your first session to build your growth curve.</p>
+                                <a href="setup.html">Start your first session →</a>
+                            </div>
+                            <div class="dash-tip" id="chartTip" hidden></div>
+                        </div>
+                        <div class="dash-chart-legend">
+                            <span><i class="legend-line"></i> <b id="legendName">Overall Performance</b></span>
+                            <span class="dash-chart-note">Evaluated via FAANG hiring committee benchmarks.</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Right Column: 1-Click Drills + Heatmap + Skill Bars -->
+            <div class="dash-col-stack">
+                <!-- 1-Click Targeted Practice Drills -->
+                <article class="dash-panel drills-panel" id="drills">
+                    <div class="dash-section-heading">
+                        <div>
+                            <p class="dash-eyebrow">INSTANT LAUNCHPAD</p>
+                            <h2>1-Click Targeted Drills</h2>
+                        </div>
+                        <span class="dash-chip dash-chip-green"><i class="bi bi-lightning-charge"></i> Instant</span>
+                    </div>
+
+                    <div class="drills-grid">
+                        <div class="drill-card" id="drillWeakestBtn">
+                            <div class="drill-icon-box drill-red">
+                                <i class="bi bi-bullseye"></i>
+                            </div>
+                            <div class="drill-info">
+                                <h4>Attack Weakest Area</h4>
+                                <p>Target your lowest scoring skill (<span id="drillWeakestSkill">Technical Depth</span>)</p>
+                                <span class="drill-action-btn">Launch 5-Min Drill →</span>
+                            </div>
+                        </div>
+
+                        <div class="drill-card" id="drillFireTechnicalBtn">
+                            <div class="drill-icon-box drill-blue">
+                                <i class="bi bi-cpu-fill"></i>
+                            </div>
+                            <div class="drill-info">
+                                <h4>10-Min Fast-Paced Fire Drill</h4>
+                                <p>Senior interviewer probing architecture trade-offs.</p>
+                                <span class="drill-action-btn">Launch Fire Drill →</span>
+                            </div>
+                        </div>
+
+                        <div class="drill-card" id="drillStarBehavioralBtn">
+                            <div class="drill-icon-box drill-green">
+                                <i class="bi bi-mic-fill"></i>
+                            </div>
+                            <div class="drill-info">
+                                <h4>Behavioral STAR Polish</h4>
+                                <p>Voice round with live speech pacing & STAR audit.</p>
+                                <span class="drill-action-btn">Launch Voice Round →</span>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 12-Week Practice Heatmap -->
+                <article class="dash-panel activity-panel">
+                    <div class="dash-section-heading">
+                        <div>
+                            <p class="dash-eyebrow">PRACTICE CONSISTENCY</p>
+                            <h2>12-Week Activity Heatmap</h2>
+                        </div>
+                        <span class="dash-chip dash-chip-green" id="activityChip">12 WEEKS</span>
+                    </div>
+                    <div class="heat-wrap">
+                        <div class="heat" id="heat" role="img" aria-label="12-week practice activity heatmap"></div>
+                        <div class="heat-legend">
+                            <span>Less</span>
+                            <i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i>
+                            <span>More</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Competency Mix (Core 5) -->
+                <article class="dash-panel skills-panel">
+                    <div class="dash-section-heading">
+                        <div>
+                            <p class="dash-eyebrow">RUBRIC BENCHMARKS</p>
+                            <h2>Competency Mix</h2>
+                        </div>
+                        <span class="dash-chip dash-chip-green">Core 5</span>
+                    </div>
+                    <div id="skillBars" class="dash-skill-bars">
+                        <div class="dash-empty-inline">Your skill snapshot will appear after your first practice session.</div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- 4. Compact Pre-Interview Study Vault (Scrollable, Not Infinite!) -->
+        <section class="dash-panel vault-panel" id="vault">
+            <div class="dash-section-heading">
+                <div>
+                    <p class="dash-eyebrow">PRE-INTERVIEW REPOSITORY</p>
+                    <h2>Candidate Study Vault</h2>
+                    <p>Review questions you've practiced alongside verified Staff Engineer model answers.</p>
+                </div>
+                <div class="vault-filters">
+                    <button class="vault-filter-btn active" data-filter="all">All</button>
+                    <button class="vault-filter-btn" data-filter="tech">Technical</button>
+                    <button class="vault-filter-btn" data-filter="behavioral">Behavioral</button>
+                    <button class="vault-filter-btn" data-filter="weak">Needs Review (&lt;80%)</button>
+                </div>
+            </div>
+
+            <div class="vault-search-bar">
+                <i class="bi bi-search"></i>
+                <input type="text" id="vaultSearchInput" placeholder="Search questions, topics, or keywords (e.g. 'caching', 'concurrency', 'conflict')..." />
+                <span class="vault-count-badge" id="vaultCountBadge">0 questions</span>
+            </div>
+
+            <!-- Compact scrollable vault container (max-height: 420px) so page stays well-proportioned -->
+            <div class="vault-scroll-wrap">
+                <div class="vault-list" id="vaultList">
+                    <!-- Dynamic Question Cards -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Recent Practice Sessions Table (With FAANG Verdicts) -->
+        <section class="dash-panel history-panel" id="history">
+            <div class="dash-section-heading">
+                <div>
+                    <p class="dash-eyebrow">AUDIT RECORD</p>
+                    <h2>Recent Practice Interviews</h2>
+                    <p>Access full committee evaluations, transcript replay, and PDF reports.</p>
+                </div>
+                <a href="setup.html" class="dash-text-link">Start new session ↗</a>
+            </div>
+            <div id="recentSessions" class="dash-recent-list">
+                <div class="dash-empty-inline">Your completed sessions and feedback reports will show up here.</div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="dash-footer">
+            <a class="dash-logo dash-logo-sm" href="index.html">
+                <svg class="mk" width="26" height="26" viewBox="0 0 32 32"><use href="#mm-mark" /></svg>
+                <span>MockMate<span class="pill">AI</span></span>
+            </a>
+            <span>Empowering candidates with AI-powered, Staff-level interview calibration.</span>
+            <a href="feedback.html">Latest Feedback Report ↗</a>
+        </footer>
+    </main>
+
 </body>
+
 </html>

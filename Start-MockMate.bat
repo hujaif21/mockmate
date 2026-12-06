@@ -1,8 +1,8 @@
 @echo off
-title MockMate AI Server
+title MockMate AI Server (FastAPI + Cloud-to-Local Fallback)
 cd /d "%~dp0"
 echo ===================================================
-echo           Starting MockMate AI Server
+echo     Starting MockMate AI Server (Backend Router)
 echo ===================================================
 echo.
 echo Opening: http://localhost:3000
@@ -12,7 +12,6 @@ echo.
 :: Open default browser to home page
 start "" http://localhost:3000/index.html
 
-:: Start Python HTTP Server
-python -m http.server 3000
+:: Start Python Unified Server
+python server.py
 pause
-

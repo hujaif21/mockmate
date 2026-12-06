@@ -319,23 +319,52 @@
 
 /* ── Session length + focus chips ── */
 .segmented {
-    display: inline-flex; align-self: flex-start; gap: 2px; padding: 4px;
-    background: rgba(255, 255, 255, 0.3);
+    display: inline-flex; align-self: flex-start; gap: 6px; padding: 6px;
+    background: rgba(240, 253, 250, 0.85);
     backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.3); 
-    border-radius: var(--mm-r-md);
+    border: 1.5px solid rgba(14, 159, 126, 0.25); 
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
 }
 .seg-btn {
-    height: 32px; padding: 0 18px; border-radius: var(--mm-r-sm);
-    font-size: 14px; font-weight: 500; color: var(--mm-text-2); text-align: center;
-    transition: background-color var(--mm-t), color var(--mm-t), box-shadow var(--mm-t), transform var(--mm-t);
+    height: 38px; padding: 0 22px; border-radius: 9px;
+    font-size: 14px; font-weight: 600; color: #475569; text-align: center;
+    border: 1px solid transparent;
+    cursor: pointer;
+    background: transparent;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    user-select: none;
 }
-.seg-btn:hover { color: var(--mm-ink); background: rgba(255, 255, 255, 0.5); transform: translateY(-1px); }
+.seg-btn:hover { 
+    color: #0F172A; 
+    background: rgba(14, 159, 126, 0.12); 
+    transform: translateY(-1px); 
+}
 .seg-btn.selected { 
-    background: rgba(255, 255, 255, 0.9); 
-    color: var(--mm-ink); 
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06); 
-    border: 1px solid rgba(255,255,255,1);
+    background: linear-gradient(135deg, #0E9F7E 0%, #0A7A60 100%) !important; 
+    color: #FFFFFF !important; 
+    font-weight: 700 !important;
+    box-shadow: 0 4px 14px rgba(14, 159, 126, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important; 
+    border: 1px solid #0E9F7E !important;
+    transform: translateY(-1px) scale(1.02);
+}
+
+[data-theme="dark"] .segmented {
+    background: rgba(15, 23, 42, 0.7);
+    border-color: rgba(14, 159, 126, 0.35);
+}
+[data-theme="dark"] .seg-btn {
+    color: #94A3B8;
+}
+[data-theme="dark"] .seg-btn:hover {
+    color: #F8FAFC;
+    background: rgba(14, 159, 126, 0.2);
+}
+[data-theme="dark"] .seg-btn.selected {
+    background: linear-gradient(135deg, #0E9F7E 0%, #0A7A60 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 16px rgba(14, 159, 126, 0.55) !important;
 }
 
 .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -807,3 +836,125 @@
     background: linear-gradient(90deg, #0E9F7E, #34D399); box-shadow: 0 0 14px rgba(14,159,126,0.5);
 }
 .setup-body .setup-subtitle { margin-top: 14px; max-width: 580px; font-size: 16px; line-height: 1.65; color: var(--mm-text-2); }
+
+/* ── Offline Mode Switch & Card ── */
+.setup-offline-toggle-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1.5px solid rgba(15, 23, 42, 0.08);
+    border-radius: 14px;
+    transition: all 0.25s ease;
+}
+.setup-offline-toggle-card.is-offline {
+    background: rgba(254, 243, 199, 0.55);
+    border-color: rgba(245, 158, 11, 0.35);
+}
+.setup-offline-info {
+    flex: 1;
+}
+.offline-mode-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 999px;
+    background: rgba(14, 159, 126, 0.12);
+    color: #0A7A60;
+    border: 1px solid rgba(14, 159, 126, 0.28);
+    transition: all 0.25s ease;
+}
+.setup-offline-toggle-card.is-offline .offline-mode-badge {
+    background: rgba(245, 158, 11, 0.15);
+    color: #B45309;
+    border-color: rgba(245, 158, 11, 0.35);
+}
+
+/* Switch UI */
+.offline-switch-label {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 26px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+.offline-switch-label input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.offline-switch-slider {
+    position: absolute;
+    inset: 0;
+    background-color: #CBD5E1;
+    border-radius: 999px;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.offline-switch-slider::before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.offline-switch-label input:checked + .offline-switch-slider {
+    background-color: #F59E0B;
+}
+.offline-switch-label input:checked + .offline-switch-slider::before {
+    transform: translateX(20px);
+}
+
+/* Topbar offline pill in setup.html */
+.offline-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #0A7A60;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1.5px solid rgba(14, 159, 126, 0.3);
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(14, 159, 126, 0.08);
+    transition: all 0.25s ease;
+    outline: none;
+    line-height: 1;
+}
+.offline-pill:hover {
+    background: #ffffff;
+    border-color: rgba(14, 159, 126, 0.55);
+    transform: translateY(-1px);
+}
+.offline-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 8px #10B981;
+    display: inline-block;
+    transition: all 0.25s ease;
+}
+.offline-pill.is-offline {
+    background: rgba(254, 243, 199, 0.95);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #B45309;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.12);
+}
+.offline-pill.is-offline .offline-dot {
+    background: #F59E0B;
+    box-shadow: 0 0 8px #F59E0B;
+}

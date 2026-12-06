@@ -211,8 +211,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     try {
                         const { data: prof } = await client
                             .from('profiles')
-                            .select('name')
+                            .select('name, created_at')
                             .eq('id', user.id)
+                            .order('created_at', { ascending: false })
+                            .order('id', { ascending: true })
                             .maybeSingle();
                         if (prof && prof.name) resolvedName = prof.name;
                     } catch (_) {}

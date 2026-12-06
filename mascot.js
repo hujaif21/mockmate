@@ -32,7 +32,7 @@
 
     function frame() {
         const W = el.offsetWidth, H = el.offsetHeight;
-        const t = following ? { x: px + 22, y: py + 16 } : home();
+        const t = following ? { x: px + 40, y: py + 32 } : home();
         // while following, keep it fully on screen
         if (following) { t.x = clamp(t.x, 4, innerWidth - W - 4); t.y = clamp(t.y, 4, innerHeight - H - 4); }
         if (!ready) { x = t.x; y = t.y; ready = true; setTimeout(() => el.classList.add('on'), 1200); } // appears after the title reveal

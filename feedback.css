@@ -128,6 +128,14 @@
 .fb-qbody { padding: 0 20px 20px 62px; }
 .fb-qbody h5 { margin: 12px 0 6px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mut); }
 .fb-qbody p { font-size: 0.9rem; line-height: 1.7; color: var(--txt); white-space: pre-wrap; word-break: break-word; }
+.fb-user-answer {
+    background: rgba(255, 255, 255, 0.7);
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    font-style: italic;
+    color: #1E293B;
+}
 .fb-qbody .fb-fb { padding: 12px 14px; color: var(--ink); background: rgba(14,159,126,0.08); border-left: 3px solid var(--g); border-radius: 0 12px 12px 0; }
 
 /* Side */
@@ -182,3 +190,469 @@
 
 /* Progress bridge to the personal dashboard */
 .fb-progress-strip{display:grid;grid-template-columns:minmax(210px,.8fr) minmax(220px,1.4fr) auto;gap:24px;align-items:center;padding:22px 26px;margin:-8px 0 28px;animation:rise .6s both}.fb-progress-copy h2{font-size:1.08rem;font-weight:900;letter-spacing:-.03em;margin:2px 0 7px}.fb-progress-copy p{font-size:.78rem;line-height:1.6;color:var(--mut);margin:0}.fb-progress-chart{height:100px;min-height:100px;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:.72rem;text-align:center;overflow:hidden}.fb-progress-chart svg{width:100%;height:100%;display:block}.fb-dashboard-cta{display:flex;flex-direction:column;align-items:flex-end;gap:8px}.fb-dashboard-cta>span{font-size:.67rem;color:var(--mut);text-align:right}.fb-dashboard-cta .fb-btn{white-space:nowrap;padding:11px 15px;font-size:.8rem}@media(max-width:900px){.fb-progress-strip{grid-template-columns:1fr 1fr}.fb-progress-copy{grid-column:1/-1}.fb-dashboard-cta{align-items:flex-start}.fb-dashboard-cta>span{text-align:left}}@media(max-width:560px){.fb-progress-strip{grid-template-columns:1fr;gap:12px;padding:19px}.fb-progress-copy{grid-column:auto}.fb-progress-chart{height:90px}.fb-dashboard-cta{align-items:stretch}.fb-dashboard-cta .fb-btn{width:100%}}
+
+
+/* ══════════════════════════════════════════════════════════════
+   MockMate AI — Enhanced Feedback Styles (FAANG Verdict, Radar, Roadmap, STAR Audit)
+   ══════════════════════════════════════════════════════════════ */
+
+/* 1. Verdict Badges & Hero Stats Ribbon */
+.verdict-badge-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.verdict-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    animation: rise 0.5s ease-out;
+}
+.verdict-strong {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.35));
+    border: 1.5px solid #10B981;
+    color: #065F46;
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+}
+.verdict-hire {
+    background: linear-gradient(135deg, rgba(14, 159, 126, 0.18), rgba(10, 107, 86, 0.3));
+    border: 1.5px solid #0E9F7E;
+    color: #0A6B56;
+    box-shadow: 0 0 16px rgba(14, 159, 126, 0.3);
+}
+.verdict-lean {
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.16), rgba(3, 105, 161, 0.28));
+    border: 1.5px solid #0284C7;
+    color: #0369A1;
+    box-shadow: 0 0 16px rgba(2, 132, 199, 0.3);
+}
+.verdict-needs-work {
+    background: linear-gradient(135deg, rgba(217, 119, 6, 0.16), rgba(180, 83, 9, 0.28));
+    border: 1.5px solid #D97706;
+    color: #92400E;
+    box-shadow: 0 0 16px rgba(217, 119, 6, 0.3);
+}
+
+.fb-stats-ribbon {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+.stat-pill-card {
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.stat-pill-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+    background: #fff;
+}
+.stat-pill-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--mut);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.stat-pill-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--ink);
+}
+
+/* 2. Competency Section & 6-Axis Radar */
+.fb-competency-section {
+    padding: 28px 32px;
+    margin-bottom: 30px;
+    animation: rise 0.7s both;
+}
+.fb-comp-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 28px;
+    align-items: start;
+}
+.fb-pill-tag {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(14, 159, 126, 0.12);
+    color: #0E9F7E;
+    border: 1px solid rgba(14, 159, 126, 0.25);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.fb-radar-wrap {
+    position: relative;
+    width: 100%;
+    min-height: 340px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 0;
+}
+.radar-svg {
+    max-width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+/* 3. Interactive Answer Breakdown with STAR & Model Answers */
+.star-audit-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+.star-pill {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 800;
+    transition: all 0.2s ease;
+}
+.star-pill.active {
+    background: rgba(16, 185, 129, 0.18);
+    color: #065F46;
+    border: 1.5px solid rgba(16, 185, 129, 0.45);
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.15);
+}
+.star-pill.missing {
+    background: rgba(148, 163, 184, 0.1);
+    color: #94A3B8;
+    border: 1px dashed rgba(148, 163, 184, 0.35);
+}
+
+.critique-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+}
+.critique-box {
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 0.86rem;
+    line-height: 1.55;
+}
+.critique-box.impressed {
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.24);
+    color: #065F46;
+}
+.critique-box.impressed h6 {
+    color: #047857;
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.critique-box.improve {
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.26);
+    color: #92400E;
+}
+.critique-box.improve h6 {
+    color: #B45309;
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.model-answer-accordion {
+    margin-top: 14px;
+    border: 1px solid rgba(14, 159, 126, 0.3);
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: 0 4px 12px rgba(14, 159, 126, 0.06);
+}
+.model-answer-header {
+    padding: 12px 18px;
+    background: rgba(14, 159, 126, 0.1);
+    color: #0A6B56;
+    font-weight: 700;
+    font-size: 0.86rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.2s;
+    user-select: none;
+}
+.model-answer-header:hover {
+    background: rgba(14, 159, 126, 0.16);
+}
+.model-answer-header i.bi-chevron-down {
+    transition: transform 0.25s ease;
+}
+.model-answer-accordion.open .model-answer-header i.bi-chevron-down {
+    transform: rotate(180deg);
+}
+.model-answer-body {
+    padding: 16px 18px;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--txt);
+    display: none;
+    background: rgba(255, 255, 255, 0.85);
+    border-top: 1px solid rgba(14, 159, 126, 0.15);
+}
+.model-answer-accordion.open .model-answer-body {
+    display: block;
+    animation: rise 0.25s ease-out;
+}
+
+/* 4. Tailored 7-Day Action Roadmap */
+.fb-roadmap-section {
+    padding: 28px 32px;
+    margin-bottom: 30px;
+    animation: rise 0.6s both;
+}
+.fb-roadmap-progress-badge {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--mut);
+}
+.fb-mini-bar {
+    width: 110px;
+    height: 8px;
+    background: rgba(15, 23, 42, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+}
+.fb-mini-bar i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #34D399, #0E9F7E);
+    border-radius: 999px;
+    transition: width 0.35s ease;
+}
+.fb-roadmap-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+}
+.fb-roadmap-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+.fb-roadmap-item:hover {
+    background: #fff;
+    transform: translateX(4px);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+.fb-roadmap-item.completed {
+    background: rgba(14, 159, 126, 0.06);
+    border-color: rgba(14, 159, 126, 0.25);
+}
+.fb-roadmap-item.completed .roadmap-title {
+    text-decoration: line-through;
+    color: var(--mut);
+}
+.roadmap-check-box {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 2px solid rgba(15, 23, 42, 0.2);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+.fb-roadmap-item.completed .roadmap-check-box {
+    background: #0E9F7E;
+    border-color: #0E9F7E;
+}
+.roadmap-day-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.06);
+    color: var(--ink);
+    flex-shrink: 0;
+}
+.roadmap-content {
+    flex: 1;
+    min-width: 0;
+}
+.roadmap-content h4 {
+    font-size: 0.92rem;
+    font-weight: 700;
+    margin: 0 0 2px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.roadmap-content p {
+    font-size: 0.8rem;
+    color: var(--mut);
+    margin: 0;
+    line-height: 1.45;
+}
+.roadmap-tag {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(14, 159, 126, 0.12);
+    color: #0E9F7E;
+}
+
+/* Responsive tweaks */
+@media (max-width: 980px) {
+    .fb-comp-grid {
+        grid-template-columns: 1fr;
+    }
+    .critique-grid {
+        grid-template-columns: 1fr;
+    }
+    .fb-stats-ribbon {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+@media (max-width: 580px) {
+    .fb-stats-ribbon {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Dark Theme Explicit Overrides (Strict Light Theme Preserved)
+   ══════════════════════════════════════════════════════════════ */
+html[data-theme="dark"] .fb-roadmap-item {
+    background: rgba(16, 32, 51, 0.92) !important;
+    border: 1px solid rgba(153, 183, 211, 0.22) !important;
+    color: #F8FAFC !important;
+}
+html[data-theme="dark"] .fb-roadmap-item:hover {
+    background: #182E47 !important;
+    border-color: rgba(52, 211, 153, 0.5) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+}
+html[data-theme="dark"] .fb-roadmap-item .roadmap-day-pill {
+    background: rgba(153, 183, 211, 0.16) !important;
+    color: #F8FAFC !important;
+    border: 1px solid rgba(153, 183, 211, 0.25) !important;
+}
+html[data-theme="dark"] .fb-roadmap-item .roadmap-check-box {
+    border-color: rgba(153, 183, 211, 0.45) !important;
+    background: rgba(9, 21, 34, 0.9) !important;
+}
+html[data-theme="dark"] .fb-roadmap-item .roadmap-content h4,
+html[data-theme="dark"] .fb-roadmap-item .roadmap-title {
+    color: #F8FAFC !important;
+}
+html[data-theme="dark"] .fb-roadmap-item .roadmap-content p {
+    color: #CBD5E1 !important;
+}
+html[data-theme="dark"] .fb-roadmap-item.completed {
+    background: rgba(14, 159, 126, 0.16) !important;
+    border-color: rgba(52, 211, 153, 0.45) !important;
+}
+html[data-theme="dark"] .fb-roadmap-item.completed .roadmap-title,
+html[data-theme="dark"] .fb-roadmap-item.completed .roadmap-content h4 {
+    color: #94A3B8 !important;
+}
+html[data-theme="dark"] .fb-roadmap-item.completed .roadmap-check-box {
+    background: #0E9F7E !important;
+    border-color: #34D399 !important;
+}
+html[data-theme="dark"] .fb-user-answer {
+    background: rgba(16, 32, 51, 0.85) !important;
+    border: 1px solid rgba(153, 183, 211, 0.22) !important;
+    color: #F1F5F9 !important;
+}
+html[data-theme="dark"] .stat-pill-card {
+    background: rgba(16, 32, 51, 0.85) !important;
+    border: 1px solid rgba(153, 183, 211, 0.2) !important;
+    color: #F8FAFC !important;
+}
+html[data-theme="dark"] .stat-pill-card span {
+    color: #94A3B8 !important;
+}
+html[data-theme="dark"] .stat-pill-card b {
+    color: #F8FAFC !important;
+}
+html[data-theme="dark"] .critique-box.impressed {
+    background: rgba(16, 185, 129, 0.12) !important;
+    border: 1px solid rgba(52, 211, 153, 0.3) !important;
+    color: #E2E8F0 !important;
+}
+html[data-theme="dark"] .critique-box.impressed h6 {
+    color: #34D399 !important;
+}
+html[data-theme="dark"] .critique-box.improve {
+    background: rgba(245, 158, 11, 0.12) !important;
+    border: 1px solid rgba(245, 158, 11, 0.3) !important;
+    color: #E2E8F0 !important;
+}
+html[data-theme="dark"] .critique-box.improve h6 {
+    color: #FBBF24 !important;
+}
+html[data-theme="dark"] .model-answer-accordion {
+    border-color: rgba(52, 211, 153, 0.35) !important;
+    background: rgba(16, 32, 51, 0.8) !important;
+}
+html[data-theme="dark"] .model-answer-header {
+    background: rgba(14, 159, 126, 0.18) !important;
+    color: #34D399 !important;
+}
+html[data-theme="dark"] .model-answer-body {
+    background: rgba(11, 23, 38, 0.9) !important;
+    color: #E2E8F0 !important;
+}
+

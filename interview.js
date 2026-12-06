@@ -5,16 +5,13 @@
      similar questions, then the mini feedback view
    • Saves every finished session to localStorage 'mm-sessions' → feedback.html
    • Voice: real mic level waveform + live speech-to-text (Chrome/Edge)
-   • Code: CodeMirror editor, real execution in the browser
-       JavaScript · TypeScript · Python  → run + test cases, no server
-       Java · C++                        → editor only unless RUNNER_URL is set
+   • Text: conversational input with live STAR Radar indicator
+   • In-Chat Code Intelligence: auto-formats code cards with Big-O badges and copy button
+   • Lifeline: "Ask for Hint" realistic senior nudge
+   • Offline/Cloud dynamic switch
    ══════════════════════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded', () => {
     'use strict';
-
-    // Optional: a Piston-compatible endpoint (https://github.com/engineer-man/piston)
-    // that lets Java / C++ actually run. Leave '' to keep them editor-only.
-    const RUNNER_URL = '';
 
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -35,15 +32,44 @@ document.addEventListener('DOMContentLoaded', () => {
         resumeUrl: P.get('resume') || null
     };
     const retry = P.get('retry') === '1';
+    if (P.get('offline') === '1') {
+        localStorage.setItem('mm_offline_mode', 'true');
+    }
     const retryFrom = P.get('from') || null;
     const retryWeak = ['communication', 'structure', 'technical', 'confidence'].includes(P.get('weak')) ? P.get('weak') : 'structure';
     const TOTAL = retry ? Math.min(2, Math.max(1, parseInt(P.get('count') || '1', 10) || 1)) : 8;
+    const resumeName = P.get('resume') || sessionStorage.getItem('mm-resume-name') || cfg.resumeUrl || (sessionStorage.getItem('mm-resume-text') ? 'Resume Attached' : null);
+    const jdText = sessionStorage.getItem('mm-job-description') || null;
+
     $('#roleLabel').textContent = retry ? cfg.role + ' · Retry round' : cfg.role;
-    $('#sessionTags').innerHTML = [cfg.level, cfg.type].filter(Boolean).map((t) => `<span>${esc(titleCase(t))}</span>`).join('');
+
+    // Topbar tags with Resume & JD
+    const sessionTags = [cfg.level, cfg.type].filter(Boolean);
+    if (resumeName) sessionTags.push(`📄 ${resumeName}`);
+    if (jdText) sessionTags.push('🎯 Target JD');
+    $('#sessionTags').innerHTML = sessionTags.map((t) => `<span>${esc(titleCase(t))}</span>`).join('');
+
     $('#personaName').textContent = cfg.persona ? titleCase(cfg.persona) : 'Senior Interviewer';
+
+    // Sidebar Focus chips
     $('#focusChips').innerHTML = cfg.focus.length
         ? cfg.focus.map((f) => `<span>${esc(titleCase(f))}</span>`).join('')
         : '<span class="none">General — all topics</span>';
+
+    // Sidebar Linked Documents Card
+    const linkedDocsSection = $('#linkedDocsSection');
+    const linkedDocsList = $('#linkedDocsList');
+    if (linkedDocsSection && linkedDocsList && (resumeName || jdText)) {
+        linkedDocsSection.style.display = 'block';
+        let docsHtml = '';
+        if (resumeName) {
+            docsHtml += `<div class="linked-doc-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2"/><polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="2"/></svg> ${esc(resumeName)}</span><span class="linked-doc-badge">Active</span></div>`;
+        }
+        if (jdText) {
+            docsHtml += `<div class="linked-doc-item"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="2"/></svg> Target Job Description</span><span class="linked-doc-badge">Active</span></div>`;
+        }
+        linkedDocsList.innerHTML = docsHtml;
+    }
     $('#qTotal').textContent = TOTAL;
     $('#modalTotal').textContent = TOTAL;
     function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -71,6 +97,8 @@ document.addEventListener('DOMContentLoaded', () => {
             this.consecutiveFollowUps = 0;
             this.topicIndex = 0;
             this.jobDescription = sessionStorage.getItem('mm-job-description') || '';
+            this.resumeText = sessionStorage.getItem('mm-resume-text') || '';
+            this.resumeName = sessionStorage.getItem('mm-resume-name') || '';
             this.loadApiKey();
         }
 
@@ -135,14 +163,43 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const role = this.cfg.role || 'Software Engineer';
             const level = (this.cfg.level || '').toLowerCase();
+            const type = (this.cfg.type || '').toLowerCase();
 
             let q = '';
-            if (level.includes('senior') || level.includes('lead') || level.includes('staff')) {
-                q = `Welcome to your ${role} interview. Let's start with your architectural experience — walk me through the most technically complex system you've owned or designed recently, and the core trade-offs you made.`;
-            } else if (level.includes('junior') || level.includes('entry') || level.includes('intern')) {
-                q = `Welcome to your ${role} interview. Let's start with your background — can you walk me through a recent project you built that best demonstrates your problem-solving process and technical skills?`;
-            } else {
-                q = `Welcome to your ${role} interview. Let's begin with your technical background — can you walk me through the most challenging project you've worked on recently, and the key technical decisions you owned?`;
+
+            // 1. Behavioral Interview Type (Strictly STAR Method)
+            if (type.includes('behavioral')) {
+                if (this.resumeText) {
+                    q = `Welcome to your ${role} behavioral interview. Looking over your experience, tell me about a time on a recent project when you had to navigate a tight deadline, scope change, or technical roadblock: what was your situation and how did you resolve it?`;
+                } else if (this.jobDescription) {
+                    q = `Welcome to your ${role} behavioral interview. For this role, adaptability and teamwork are key: tell me about a time you had to deliver a critical milestone under pressure or with ambiguous requirements.`;
+                } else {
+                    q = `Welcome to your ${role} behavioral interview. To start, walk me through a challenging situation on an engineering project where you faced a significant hurdle or conflict: what was your Situation, Task, your specific Action, and the final Result?`;
+                }
+            }
+            // 2. System Design Interview Type
+            else if (type.includes('system')) {
+                if (this.resumeText) {
+                    q = `Welcome to your ${role} system design interview. Looking at your past background, walk me through the architecture of the most scalable or complex system you've contributed to, and the key trade-offs you made.`;
+                } else {
+                    q = `Welcome to your ${role} system design interview. Today we'll focus on architecture and reliability: how would you approach designing a resilient, high-throughput distributed system for this domain?`;
+                }
+            }
+            // 3. Technical Interview Type
+            else {
+                if (this.resumeText && this.jobDescription) {
+                    q = `Welcome to your ${role} interview. I've analyzed both your resume and the target job description. To start off, walk me through a major technical project from your background that best matches the core requirements of this role.`;
+                } else if (this.resumeText) {
+                    q = `Welcome to your ${role} interview. Looking over your resume highlights, could you walk me through the most technically challenging project you've built, and the key architectural trade-offs you made?`;
+                } else if (this.jobDescription) {
+                    q = `Welcome to your ${role} interview. I've tailored our session around your target job description. Could you tell me about your background with these core technologies and the scale of systems you've worked on?`;
+                } else if (level.includes('senior') || level.includes('lead') || level.includes('staff')) {
+                    q = `Welcome to your ${role} interview. Let's start with your architectural experience — walk me through the most technically complex system you've owned or designed recently, and the core trade-offs you made.`;
+                } else if (level.includes('junior') || level.includes('entry') || level.includes('intern')) {
+                    q = `Welcome to your ${role} interview. Let's start with your background — can you walk me through a recent project you built that best demonstrates your problem-solving process and technical skills?`;
+                } else {
+                    q = `Welcome to your ${role} interview. Let's begin with your technical background — can you walk me through the most challenging project you've worked on recently, and the key technical decisions you owned?`;
+                }
             }
             this.askedQuestions.add(q.toLowerCase());
             return q;
@@ -167,7 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return cleaned;
         }
 
-        async generateWithGemini(lastQuestion, candidateAnswer, mode, code) {
+        async generateWithGemini(lastQuestion, candidateAnswer, mode, code, signal = null) {
             const key = this.apiKey || await this.loadApiKey();
             if (!key) throw new Error('No API key available');
 
@@ -235,19 +292,20 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
                 contents,
                 generationConfig: {
                     temperature: 0.65,
-                    maxOutputTokens: 120,
+                    maxOutputTokens: 600,
                     topP: 0.95
                 }
             };
 
-            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(key)}`;
             const res = await fetch(endpoint, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'x-goog-api-key': key
                 },
-                body: JSON.stringify(payload)
+                body: JSON.stringify(payload),
+                signal: signal || undefined
             });
 
             if (!res.ok) {
@@ -270,6 +328,156 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
             const role = (cfg.role || '').toLowerCase();
             const level = (cfg.level || '').toLowerCase();
 
+            const askedSet = this.askedQuestions;
+            const pickUnasked = (options) => {
+                for (const opt of options) {
+                    if (!askedSet.has(opt.trim().toLowerCase())) {
+                        askedSet.add(opt.trim().toLowerCase());
+                        return opt;
+                    }
+                }
+                const last = options[options.length - 1];
+                askedSet.add(last.trim().toLowerCase());
+                return last;
+            };
+
+            // Check 0: Candidate asking a question back to interviewer (Origins / Creators / Definitions)
+            if (/\b(who (is )?(created|made|invented|founded|designed|developed)|who was the (creator|founder|inventor)|origin of|history of)\b/i.test(ans)) {
+                if (/java/i.test(ans)) {
+                    return pickUnasked([
+                        "Java was created by James Gosling and his team at Sun Microsystems in 1995. Now, turning to OOP: how does Java achieve runtime polymorphism with method overriding?",
+                        "Java was originally developed by James Gosling at Sun Microsystems. Building on your Java experience: can you explain how Java's Garbage Collection works in the Heap memory?",
+                        "James Gosling created Java back in 1995 at Sun Microsystems. Moving forward: how do you utilize Java Collections and Streams for high-performance data processing?"
+                    ]);
+                }
+                if (/python/i.test(ans)) {
+                    return pickUnasked([
+                        "Python was created by Guido van Rossum and released in 1991. Moving back to architecture: how do you handle concurrency and the Global Interpreter Lock (GIL) in Python?",
+                        "Guido van Rossum developed Python in the late 1980s. Let's look at code design: when would you choose list comprehensions and generators over traditional loops?"
+                    ]);
+                }
+                if (/javascript|js/i.test(ans)) {
+                    return pickUnasked([
+                        "JavaScript was created by Brendan Eich at Netscape in 1995. Turning back to modern development: can you explain the Event Loop and microtask queue in JavaScript?",
+                        "Brendan Eich created JavaScript in 1995. How do you leverage modern ES6+ features like Promises and async/await to handle asynchronous tasks?"
+                    ]);
+                }
+                if (/react/i.test(ans)) {
+                    return pickUnasked([
+                        "React was created by Jordan Walke at Meta in 2013. Returning to components: how does the Virtual DOM reconciliation algorithm optimize browser re-renders?",
+                        "Jordan Walke developed React at Facebook in 2013. How do you prevent unnecessary component re-renders using useMemo, useCallback, and React.memo?"
+                    ]);
+                }
+                return "As your interviewer, I'm here to evaluate your technical background, but to answer briefly: that's a key industry milestone! Let's continue with our evaluation: can you walk me through your most complex project?";
+            }
+
+            // Check 0.5: Candidate asking for a concept definition or explanation ("what is X", "explain X", "tell me about X", "difference between X and Y", "how does X work")
+            if (/\b(what (is|are|does)|explain|tell me about|how does .* work|define|definition of|difference between|compare)\b/i.test(ans)) {
+                if (/java/i.test(ans)) {
+                    return pickUnasked([
+                        "Java is an object-oriented, class-based language designed to run platform-independently on the JVM. Turning to core concepts: how does Java achieve runtime polymorphism with method overriding?",
+                        "Java is a strongly-typed language that compiles to bytecode executed by the Java Virtual Machine. In your experience, how does Java manage memory between Heap and Stack?",
+                        "Java is a versatile OOP language widely used for enterprise systems. How do you utilize Java Collections and Streams for efficient data processing?"
+                    ]);
+                }
+                if (/python/i.test(ans)) {
+                    return pickUnasked([
+                        "Python is a high-level, interpreted programming language known for readability, dynamic typing, and rapid development. How do you handle concurrency and the Global Interpreter Lock (GIL) in Python?",
+                        "Python is a dynamically-typed, multi-paradigm language. In production code, when would you choose list comprehensions and generators over traditional loops?"
+                    ]);
+                }
+                if (/javascript|js/i.test(ans)) {
+                    return pickUnasked([
+                        "JavaScript is a lightweight, single-threaded, event-driven scripting language that powers web browsers and Node.js. Can you explain the Event Loop and microtask queue in JavaScript?",
+                        "JavaScript is the core language of the modern web. How do you leverage Promises and async/await to handle asynchronous API calls without callback hell?"
+                    ]);
+                }
+                if (/react/i.test(ans)) {
+                    return pickUnasked([
+                        "React is a declarative, component-based JavaScript library for building user interfaces using a Virtual DOM. How do you prevent unnecessary component re-renders using useMemo, useCallback, and React.memo?",
+                        "React is a UI library maintained by Meta that uses one-way data binding and reusable components. How do you manage global state between Redux, Zustand, or Context API?"
+                    ]);
+                }
+                if (/c\+\+|cpp/i.test(ans)) {
+                    return pickUnasked([
+                        "C++ is a compiled, high-performance language providing low-level memory control and object-oriented features. How do you manage object lifecycles using RAII and smart pointers in modern C++?",
+                        "C++ is an extension of C featuring classes, templates, and operator overloading. How does C++ handle memory layout and virtual method dispatch tables (vtables)?"
+                    ]);
+                }
+                if (/sql|database|db|postgres|mysql/i.test(ans)) {
+                    return pickUnasked([
+                        "SQL is the standard language for querying and managing relational databases. How do you analyze execution plans and optimize slow queries using composite indexes?",
+                        "A relational database organizes data into structured tables with ACID guarantees. How do you design normalized database schemas to prevent redundancy?"
+                    ]);
+                }
+                if (/docker|container/i.test(ans)) {
+                    return pickUnasked([
+                        "Docker is a containerization platform that packages applications and dependencies into lightweight, isolated containers. How do you structure multi-stage Docker builds to keep production images minimal and secure?",
+                        "Docker virtualizes the operating system using Linux cgroups and namespaces. How do you manage multi-container applications using Docker Compose?"
+                    ]);
+                }
+                if (/kubernetes|k8s/i.test(ans)) {
+                    return pickUnasked([
+                        "Kubernetes is an open-source container orchestration engine that automates container deployment, scaling, and self-healing. How do you configure Pod resource limits, readiness probes, and Deployments for high availability?",
+                        "Kubernetes manages clusters of containerized applications across worker nodes. How do you handle rolling updates and zero-downtime deployments in Kubernetes?"
+                    ]);
+                }
+                if (/api|rest|restful/i.test(ans)) {
+                    return pickUnasked([
+                        "REST is an architectural style for network APIs using stateless communication and standard HTTP methods like GET, POST, PUT, and DELETE. How do you ensure your RESTful API endpoints are idempotent?",
+                        "An API allows different software applications to communicate using structured contracts. How do you handle authentication, rate limiting, and versioning across public APIs?"
+                    ]);
+                }
+                if (/graphql/i.test(ans)) {
+                    return pickUnasked([
+                        "GraphQL is a query language for APIs providing clients the exact data requested and minimizing over-fetching. When would you choose GraphQL over a standard REST architecture?"
+                    ]);
+                }
+                if (/microservice|microservices/i.test(ans)) {
+                    return pickUnasked([
+                        "Microservices architecture structures an application as a collection of loosely coupled, independently deployable services. How do you handle distributed transactions and service failure across microservices?",
+                        "Microservices break monoliths into modular business domains. How do you implement asynchronous event-driven messaging with Kafka or RabbitMQ between services?"
+                    ]);
+                }
+                if (/git/i.test(ans)) {
+                    return pickUnasked([
+                        "Git is a distributed version control system tracking source code modifications across branches. What is the key difference between git merge and git rebase, and how do you resolve merge conflicts?",
+                        "Git provides distributed history and branch management. How do you structure your team's Git workflow to ensure clean, reviewable pull requests?"
+                    ]);
+                }
+                if (/oop|object oriented/i.test(ans)) {
+                    return pickUnasked([
+                        "Object-Oriented Programming (OOP) is a paradigm organized around objects containing data and methods, centered on encapsulation, abstraction, inheritance, and polymorphism. How do you apply these principles in your design?",
+                        "OOP structures software into modular, reusable classes. Can you explain the difference between abstraction and encapsulation with a practical example?"
+                    ]);
+                }
+                if (/polymorphism/i.test(ans)) {
+                    return pickUnasked([
+                        "Polymorphism is an OOP principle allowing objects of different classes to respond to the same method call, either at compile-time (overloading) or runtime (overriding). How do you use polymorphism in your code?",
+                        "Polymorphism lets you write generic code that operates on common interfaces rather than concrete implementations. How does dynamic method dispatch work in your favorite language?"
+                    ]);
+                }
+                if (/inheritance/i.test(ans)) {
+                    return pickUnasked([
+                        "Inheritance allows a child class to inherit fields and methods from a parent class to promote code reuse. Why do modern software design patterns often favor composition over inheritance?"
+                    ]);
+                }
+                if (/star|star method|star format/i.test(ans)) {
+                    return pickUnasked([
+                        "The STAR method is a structured framework for answering behavioral interview questions: Situation, Task, Action, and Result. Could you walk me through a challenging project using the STAR structure?"
+                    ]);
+                }
+                if (/ci\/cd|cicd|pipeline/i.test(ans)) {
+                    return pickUnasked([
+                        "CI/CD automates building, testing, and deploying code changes to production reliably. How have you configured automated testing and deployment pipelines in GitHub Actions or Jenkins?"
+                    ]);
+                }
+                return pickUnasked([
+                    "In software engineering, that is a fundamental technical concept. Moving forward in our interview: how have you practically applied or worked with this in your recent projects?",
+                    "That's an important topic in modern application development. Can you share how you've approached this in your coursework or professional work?"
+                ]);
+            }
+
             // Check 1: "I don't know" / "not sure" / "pass"
             const isIdk = /^(i('?m| am)?\s*(don'?t|do not)\s*know|no\s*idea|not\s*sure|skip|pass|haven'?t\s*(used|worked|done)|can'?t\s*recall|no\s*clue)/i.test(ans) || ans === 'idk';
             if (isIdk) {
@@ -281,48 +489,139 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
                     "Fair enough, let's move forward. How do you approach writing automated tests to ensure your core features don't break as the codebase evolves?",
                     "That's completely reasonable. Let's shift to system architecture: if your application experienced a sudden 10x traffic spike, what component would you examine first?"
                 ];
-                for (const p of pivots) {
-                    if (!this.askedQuestions.has(p.toLowerCase())) {
-                        this.askedQuestions.add(p.toLowerCase());
-                        return p;
-                    }
+                return pickUnasked(pivots);
+            }
+
+            // Check 2: Extract technical concepts & ask targeted follow-up (Takes priority over generic probes)
+            if (this.consecutiveFollowUps < 2) {
+                const isBehavioral = String(this.cfg.type || '').toLowerCase().includes('behavioral');
+
+                // Java & Spring
+                if (/\b(java|spring|springboot|spring boot|jvm|hibernate|maven|gradle)\b/i.test(ans)) {
+                    this.consecutiveFollowUps++;
+                    return isBehavioral
+                        ? pickUnasked([
+                            "Great, since you have experience with Java, tell me about a project you developed in Java: what was your role, and how did you overcome a major technical hurdle during delivery?",
+                            "When collaborating on a Java codebase, tell me about a time you had a technical disagreement over an architectural decision or design pattern, and how you reached consensus.",
+                            "Describe a critical production bug or performance bottleneck you investigated in a Java application: what was the root cause and how did you resolve it?",
+                            "Tell me about a time project requirements changed mid-sprint while you were implementing a Java feature: how did you adapt and ensure on-time delivery?"
+                        ])
+                        : pickUnasked([
+                            "Since you have experience with Java, how does the JVM manage memory between Heap and Stack, and how does Garbage Collection affect application latency?",
+                            "Building on your Java knowledge: can you explain the difference between method overloading and overriding, and how Java achieves runtime polymorphism?",
+                            "In Java development, when would you choose an ArrayList versus a LinkedList or HashMap, and how do Java 8 Streams improve data processing?",
+                            "How does Java manage multithreading with synchronized blocks, locks, and ThreadPoolExecutors to prevent race conditions?",
+                            "Moving to production frameworks: how does Spring Boot's Dependency Injection and Inversion of Control (IoC) container work under the hood?"
+                        ]);
+                }
+
+                // Python Ecosystem
+                if (/\b(python|django|flask|fastapi|pandas|numpy|pytorch|tensorflow)\b/i.test(ans)) {
+                    this.consecutiveFollowUps++;
+                    return isBehavioral
+                        ? pickUnasked([
+                            "Since you've worked with Python, walk me through a Python-based project where requirements shifted unexpectedly: how did you pivot and maintain code quality?",
+                            "Tell me about a time you advocated for code readability and testing standards when your team was building Python backend services."
+                        ])
+                        : pickUnasked([
+                            "Since you have experience with Python, how do you handle memory management and GIL constraints when designing concurrent or high-throughput services?",
+                            "In Python, can you explain the difference between generators, iterators, and list comprehensions, and when generators save critical memory?",
+                            "When building production APIs with Python (e.g. FastAPI/Django), how do you structure asynchronous I/O and database connection pools?"
+                        ]);
+                }
+
+                // JavaScript / TypeScript / Node
+                if (/\b(javascript|typescript|js|ts|node|nodejs|express|deno|bun)\b/i.test(ans)) {
+                    this.consecutiveFollowUps++;
+                    return isBehavioral
+                        ? pickUnasked([
+                            "Since you work with JavaScript/TypeScript, tell me about a time you had to resolve a tricky production bug or async race condition under tight deadlines.",
+                            "Describe a time you collaborated with cross-functional team members to deliver a complex JavaScript-driven feature on schedule."
+                        ])
+                        : pickUnasked([
+                            "Since you work with JavaScript/TypeScript, can you explain the Event Loop, microtasks vs macrotasks, and how asynchronous promises execute under the hood?",
+                            "How do TypeScript's static typing, interfaces, and generics improve code maintainability and catch bugs before runtime?",
+                            "In Node.js backend development, how do you prevent blocking the single-threaded event loop during CPU-intensive tasks?"
+                        ]);
+                }
+
+                // React & Frontend Frameworks
+                if (/\b(react|nextjs|next\.js|redux|vue|angular|svelte|frontend|front-end|css|html|tailwind)\b/i.test(ans)) {
+                    this.consecutiveFollowUps++;
+                    return isBehavioral
+                        ? pickUnasked([
+                            "Since you focus on Frontend development, tell me about a time you collaborated with designers or backend engineers to resolve a major user-experience roadblock.",
+                            "Describe a situation where you had to push back on a proposed frontend design because of technical complexity or performance constraints."
+                        ])
+                        : pickUnasked([
+                            "Since you work with modern Frontend frameworks, how do you manage component state architecture and optimize Core Web Vitals to prevent layout thrashing?",
+                            "In React, how does the Virtual DOM reconciliation algorithm work, and how do you use useMemo, useCallback, and React.memo to prevent unnecessary re-renders?",
+                            "How do you design reusable, accessible UI component libraries while ensuring clean CSS architecture and fast initial page loads?"
+                        ]);
+                }
+
+                // C / C++ / C# / .NET / Go / Rust
+                if (/\b(c\+\+|cpp|c#|dotnet|\.net|golang|go|rust)\b/i.test(ans)) {
+                    this.consecutiveFollowUps++;
+                    return pickUnasked([
+                        "Since you mentioned systems programming, how do you ensure memory safety, manage object lifecycles, and prevent concurrency race conditions?",
+                        "How do modern smart pointers (unique_ptr vs shared_ptr) in C++ or ownership semantics in Rust eliminate memory leaks and double-free errors?"
+                    ]);
+                }
+
+                // Databases & SQL
+                if (/\b(sql|database|postgres|postgresql|mysql|mongodb|nosql|redis|dynamodb)\b/i.test(ans)) {
+                    this.consecutiveFollowUps++;
+                    return pickUnasked([
+                        "You mentioned databases. How do you analyze slow query execution plans, and what trade-offs do you consider when creating composite B-Tree indexes?",
+                        "When designing high-throughput data layers, how do you decide between relational ACID guarantees and NoSQL eventual consistency?",
+                        "What cache invalidation strategies (e.g. Cache-Aside, Write-Through) do you employ to prevent cache stampedes and stale reads?"
+                    ]);
+                }
+
+                // DevOps / Cloud / CI/CD
+                if (/\b(docker|k8s|kubernetes|aws|azure|gcp|ci\/cd|pipeline|deploy|terraform)\b/i.test(ans)) {
+                    this.consecutiveFollowUps++;
+                    return pickUnasked([
+                        "You touched on cloud and infrastructure. How do you configure automated canary rollbacks and zero-downtime deployments when health probes fail?",
+                        "How do you design multi-stage Docker builds to minimize attack surface and container image sizes in production clusters?"
+                    ]);
+                }
+
+                // APIs & System Design
+                if (/\b(api|rest|graphql|microservice|microservices|kafka|rabbitmq|system design)\b/i.test(ans)) {
+                    this.consecutiveFollowUps++;
+                    return pickUnasked([
+                        "When architecting scalable APIs and microservices, how do you enforce idempotency, handle rate limiting, and design for graceful service degradation?",
+                        "How do you ensure data consistency and distributed transaction management across microservices using patterns like Saga or Outbox?"
+                    ]);
+                }
+
+                // Interpersonal / Conflict
+                if (/\b(disagree|conflict|teammate|pushback|stakeholder|team)\b/i.test(ans)) {
+                    this.consecutiveFollowUps++;
+                    return pickUnasked([
+                        "You mentioned navigating that difference with your team. How did you build consensus without delaying the delivery timeline?",
+                        "Tell me about a time you received constructive criticism from a senior engineer or lead. How did you process it and apply the feedback?"
+                    ]);
+                }
+
+                // Performance
+                if (/\b(perf|speed|latency|slow|bundle|render|optimize)\b/i.test(ans)) {
+                    this.consecutiveFollowUps++;
+                    return pickUnasked([
+                        "You mentioned optimizing performance. What specific profiler tools or telemetry did you use to measure the before and after?",
+                        "When diagnosing performance bottlenecks, how do you isolate database query latency from application runtime and network serialization?"
+                    ]);
                 }
             }
 
-            // Check 2: Very brief answer (< 12 words)
-            if (wordCount > 0 && wordCount < 12 && this.consecutiveFollowUps < 1) {
+            // Check 3: Very brief answer without specific tech keywords (< 10 words)
+            if (wordCount > 0 && wordCount < 10 && this.consecutiveFollowUps < 1) {
                 this.consecutiveFollowUps++;
                 const probe = "Thanks for that initial summary. Could you elaborate on the specific trade-offs you considered and what edge cases you had to account for?";
                 this.askedQuestions.add(probe.toLowerCase());
                 return probe;
-            }
-
-            // Check 3: Extract technical concepts & ask targeted follow-up (max 1 follow-up on topic)
-            if (this.consecutiveFollowUps < 1) {
-                if (/redis|cache|caching|memcached/i.test(ans)) {
-                    this.consecutiveFollowUps++;
-                    return "You highlighted caching. What cache invalidation strategy did you employ, and how did you prevent cache stampedes under high load?";
-                }
-                if (/react|hook|state|redux|zustand|context/i.test(ans)) {
-                    this.consecutiveFollowUps++;
-                    return "You mentioned state management. How did you structure state updates to minimize unnecessary re-renders across the component tree?";
-                }
-                if (/sql|postgres|database|query|index|nosql|mongo/i.test(ans)) {
-                    this.consecutiveFollowUps++;
-                    return "You brought up database queries. How did you optimize query execution plans and indexing, and what trade-offs did you encounter?";
-                }
-                if (/docker|k8s|kubernetes|aws|ci\/cd|pipeline|deploy/i.test(ans)) {
-                    this.consecutiveFollowUps++;
-                    return "You touched on deployment infrastructure. How did you configure observability and rollbacks in case a broken build reached production?";
-                }
-                if (/disagree|conflict|teammate|pushback|stakeholder/i.test(ans)) {
-                    this.consecutiveFollowUps++;
-                    return "You mentioned navigating that difference with your team. How did you build consensus without delaying the delivery timeline?";
-                }
-                if (/perf|speed|latency|slow|bundle|render/i.test(ans)) {
-                    this.consecutiveFollowUps++;
-                    return "You mentioned optimizing performance. What specific metrics or profiler tools did you use to measure the before and after?";
-                }
             }
 
             // Check 4: Progression to Next Planned Competency
@@ -374,6 +673,11 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
         }
 
         async generateNextQuestion(lastQuestion, candidateAnswer, cfg, meta = {}) {
+            const externalSignal = meta.signal || null;
+            if (externalSignal?.aborted) {
+                throw new DOMException('Aborted', 'AbortError');
+            }
+
             // Record answer in history
             this.history.push({
                 q: lastQuestion,
@@ -382,19 +686,111 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
                 code: meta.code || null
             });
 
-            // 1. Try Gemini API first if key exists or can be loaded
+            const isOffline = (localStorage.getItem('mm_offline_mode') === 'true') || Boolean(window.MOCKMATE_FORCE_OFFLINE);
+
+            // 1. Try our Unified Python Backend Router first (/api/chat)
             try {
-                const geminiResp = await this.generateWithGemini(lastQuestion, candidateAnswer, meta.mode, meta.code);
-                if (geminiResp && geminiResp.length > 15) {
-                    this.askedQuestions.add(geminiResp.toLowerCase());
-                    console.log('[MockMate] Generated response using Gemini API');
-                    return geminiResp;
+                const headers = { 'Content-Type': 'application/json' };
+                if (isOffline) {
+                    headers['X-Offline-Mode'] = 'true';
+                }
+
+                const payload = {
+                    role: cfg.role || 'Software Engineer',
+                    level: cfg.level || 'Mid-Level',
+                    type: cfg.type || 'Technical',
+                    persona: cfg.persona || 'Direct and Professional',
+                    focus_areas: cfg.focus || [],
+                    job_description: this.jobDescription || null,
+                    resume_text: this.resumeText || null,
+                    last_question: lastQuestion,
+                    candidate_answer: candidateAnswer,
+                    history: this.history,
+                    mode: meta.mode || 'text',
+                    code: meta.code || null,
+                    test_results: meta.testResults || lastRun || null,
+                    force_offline: isOffline,
+                    offline_mode: isOffline,
+                    custom_prompt: localStorage.getItem('mm_custom_prompt') || ''
+                };
+
+                // Optimized timeout: 20s for local offline CPU execution, 7s for cloud
+                const controller = new AbortController();
+                const timeoutMs = isOffline ? 20000 : 7000;
+                const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+                const onExternalAbort = () => controller.abort();
+                if (externalSignal) {
+                    externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+                }
+
+                try {
+                    const res = await fetch('/api/chat', {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify(payload),
+                        signal: controller.signal
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (externalSignal?.aborted) {
+                            this.history.pop();
+                            throw new DOMException('Aborted', 'AbortError');
+                        }
+                        if (data && data.response && data.response.length > 5) {
+                            this.askedQuestions.add(data.response.toLowerCase());
+                            console.log(`[MockMate Router] Provider: ${data.provider} | Latency: ${data.latency_ms}ms`);
+                            return data.response;
+                        }
+                    }
+                } finally {
+                    clearTimeout(timeoutId);
+                    if (externalSignal) {
+                        externalSignal.removeEventListener('abort', onExternalAbort);
+                    }
                 }
             } catch (err) {
-                console.log('[MockMate] Using local adaptive engine:', err.message);
+                if (externalSignal?.aborted) {
+                    this.history.pop();
+                    throw new DOMException('Aborted', 'AbortError');
+                }
+                const isTimeout = err.name === 'AbortError';
+                console.log('[MockMate Router]', isTimeout ? 'Fast failover to instant local engine.' : 'Using instant local engine.');
             }
 
-            // 2. Fall back to intelligent local adaptive NLP engine
+            if (externalSignal?.aborted) {
+                this.history.pop();
+                throw new DOMException('Aborted', 'AbortError');
+            }
+
+            // 2. Client-side Gemini fallback (Only in Cloud Mode and when online)
+            if (!isOffline && navigator.onLine) {
+                try {
+                    const geminiResp = await this.generateWithGemini(lastQuestion, candidateAnswer, meta.mode, meta.code, externalSignal);
+                    if (externalSignal?.aborted) {
+                        this.history.pop();
+                        throw new DOMException('Aborted', 'AbortError');
+                    }
+                    if (geminiResp && geminiResp.length > 15) {
+                        this.askedQuestions.add(geminiResp.toLowerCase());
+                        console.log('[MockMate] Generated response using Client Gemini');
+                        return geminiResp;
+                    }
+                } catch (err) {
+                    if (externalSignal?.aborted || err?.name === 'AbortError') {
+                        this.history.pop();
+                        throw new DOMException('Aborted', 'AbortError');
+                    }
+                    console.log('[MockMate] Using local adaptive engine:', err.message);
+                }
+            }
+
+            if (externalSignal?.aborted) {
+                this.history.pop();
+                throw new DOMException('Aborted', 'AbortError');
+            }
+
+            // 3. Client-side local adaptive fallback (Instant 0ms response)
             const fallbackResp = this.generateLocalAdaptiveQuestion(lastQuestion, candidateAnswer, cfg);
             return fallbackResp;
         }
@@ -429,7 +825,6 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
     let busy = false;
     let sessionReady = false;
     let sessionUser = null;
-    let pendingAnswer = null;
     let displayedQuestionIndex = 0;
     let lastRun = null; // { passed, total }
     const answers = [];
@@ -438,6 +833,26 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
     let speechRequestId = 0;
     let speechAudio = null;
     let speechAudioUrl = null;
+    let generationSeq = 0;
+    let activeAbortController = null;
+    let activeTypingCancel = null;
+
+    function abortOngoingGeneration() {
+        generationSeq++;
+        if (activeAbortController) {
+            try { activeAbortController.abort(); } catch (_) {}
+            activeAbortController = null;
+        }
+        if (activeTypingCancel) {
+            try { activeTypingCancel(); } catch (_) {}
+            activeTypingCancel = null;
+        }
+        stopQuestionSpeech();
+        $$('.typing', chatHistory).forEach((el) => {
+            const bubble = el.closest('.chat-bubble');
+            if (bubble) bubble.remove();
+        });
+    }
 
     function setPersistenceStatus(message, isError = false) {
         persistenceStatus.hidden = !message;
@@ -449,18 +864,39 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
         return 's' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
     }
 
+    /* ───── Helper to ensure Supabase client is ready ───── */
+    async function waitForSupabaseClient() {
+        if (window.mockmateSupabase) return window.mockmateSupabase;
+        for (let i = 0; i < 30; i++) {
+            await new Promise(r => setTimeout(r, 70));
+            if (window.mockmateSupabase) return window.mockmateSupabase;
+        }
+        return window.mockmateSupabase || null;
+    }
+
     async function initializeInterviewSession() {
         submitBtn.disabled = true;
         inputDock.classList.add('locked');
-        setPersistenceStatus('Connecting to your account…');
+        const isOfflineMode = (localStorage.getItem('mm_offline_mode') === 'true') || !navigator.onLine;
+        if (isOfflineMode) {
+            if (!cfg.sessionId) cfg.sessionId = createSessionId();
+            sessionReady = true;
+            submitBtn.disabled = false;
+            inputDock.classList.remove('locked');
+            setPersistenceStatus('Running in Local Offline Mode.');
+            setTimeout(() => setPersistenceStatus(''), 3000);
+            return;
+        }
+
+        setPersistenceStatus('Connecting to database…');
         try {
-            const client = window.mockmateSupabase;
+            const client = await waitForSupabaseClient();
             if (!client || !window.isSupabaseConfigured()) {
                 if (!cfg.sessionId) cfg.sessionId = createSessionId();
                 sessionReady = true;
                 submitBtn.disabled = false;
                 inputDock.classList.remove('locked');
-                setPersistenceStatus('Running in offline mode — answers saved locally only.');
+                setPersistenceStatus('Running in local mode — cloud offline.');
                 setTimeout(() => setPersistenceStatus(''), 4000);
                 return;
             }
@@ -470,84 +906,79 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
 
             if (!cfg.sessionId) cfg.sessionId = createSessionId();
 
-            if (session && session.user && session.user.id) {
+            let targetUserId = null;
+            if (session?.user?.id) {
+                targetUserId = session.user.id;
                 sessionUser = session.user;
-                const sessionRecord = {
-                    id: cfg.sessionId,
-                    user_id: session.user.id,
-                    role: cfg.role,
-                    level: cfg.level || null,
-                    type: cfg.type || null,
-                    persona: cfg.persona || null,
-                    session_length: cfg.sessionLength || 30,
-                    focus_areas: cfg.focus,
-                    job_description: sessionStorage.getItem('mm-job-description') || null,
-                    resume_url: cfg.resumeUrl || null,
-                    voice: false,
-                    duration_sec: 0,
-                    total: TOTAL,
-                    retry_of: retry ? retryFrom : null
-                };
-                const { data: existing, error: lookupError } = await client
-                    .from('interview_sessions')
-                    .select('id')
-                    .eq('id', cfg.sessionId)
-                    .maybeSingle();
-                if (lookupError) console.warn('[MockMate] Lookup warning:', lookupError.message);
-                if (!existing) {
-                    const { error: insertError } = await client.from('interview_sessions').insert(sessionRecord);
-                    if (insertError) console.warn('[MockMate] Session insert warning:', insertError.message);
-                    else console.log('[MockMate] Interview session saved to Supabase:', cfg.sessionId);
-                } else {
-                    console.log('[MockMate] Session already exists in Supabase:', cfg.sessionId);
-                }
-                sessionReady = true;
-                submitBtn.disabled = false;
-                inputDock.classList.remove('locked');
-                setPersistenceStatus('Interview linked to your account ✓');
-                setTimeout(() => setPersistenceStatus(''), 3500);
-            } else {
-                // Not signed in — try anon save (RLS allows anon inserts)
-                const sessionRecord = {
-                    id: cfg.sessionId,
-                    user_id: null,
-                    role: cfg.role,
-                    level: cfg.level || null,
-                    type: cfg.type || null,
-                    persona: cfg.persona || null,
-                    session_length: cfg.sessionLength || 30,
-                    focus_areas: cfg.focus,
-                    job_description: sessionStorage.getItem('mm-job-description') || null,
-                    resume_url: cfg.resumeUrl || null,
-                    voice: false,
-                    duration_sec: 0,
-                    total: TOTAL,
-                    retry_of: retry ? retryFrom : null
-                };
-                const { data: existing } = await client
-                    .from('interview_sessions')
-                    .select('id')
-                    .eq('id', cfg.sessionId)
-                    .maybeSingle();
-                if (!existing) {
-                    const { error: insertError } = await client.from('interview_sessions').insert(sessionRecord);
-                    if (insertError) console.warn('[MockMate] Anon session insert failed:', insertError.message);
-                    else console.log('[MockMate] Anon session saved to Supabase:', cfg.sessionId);
-                }
-                sessionReady = true;
-                submitBtn.disabled = false;
-                inputDock.classList.remove('locked');
-                setPersistenceStatus('Interview running — sign in to save to your account.');
-                setTimeout(() => setPersistenceStatus(''), 4500);
+                // Auto-upsert into profiles if needed to guarantee no FK violation
+                try {
+                    await client.from('profiles').upsert({
+                        id: session.user.id,
+                        name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Candidate',
+                        email: session.user.email || 'user@mockmate.ai'
+                    }, { onConflict: 'id' });
+                } catch (_) {}
             }
+
+            const sessionRecord = {
+                id: cfg.sessionId,
+                user_id: targetUserId,
+                role: cfg.role,
+                level: cfg.level || null,
+                type: cfg.type || null,
+                persona: cfg.persona || null,
+                session_length: cfg.sessionLength || 30,
+                focus_areas: cfg.focus || [],
+                job_description: sessionStorage.getItem('mm-job-description') || null,
+                resume_url: cfg.resumeUrl || null,
+                resume_name: sessionStorage.getItem('mm-resume-name') || null,
+                resume_text: sessionStorage.getItem('mm-resume-text') || null,
+                voice: false,
+                duration_sec: 0,
+                total: TOTAL,
+                retry_of: retry ? retryFrom : null
+            };
+
+            const { data: existing, error: lookupError } = await client
+                .from('interview_sessions')
+                .select('id, created_at')
+                .eq('id', cfg.sessionId)
+                .order('created_at', { ascending: false })
+                .order('id', { ascending: true })
+                .maybeSingle();
+
+            if (lookupError) console.warn('[MockMate] Lookup notice:', lookupError.message);
+
+            if (!existing) {
+                const { error: insertError } = await client.from('interview_sessions').insert(sessionRecord);
+                if (insertError) {
+                    console.warn('[MockMate] Session initial insert note:', insertError.message);
+                    // If insert failed due to user_id FK, fallback to guest session (user_id: null)
+                    if (targetUserId) {
+                        sessionRecord.user_id = null;
+                        const { error: retryErr } = await client.from('interview_sessions').insert(sessionRecord);
+                        if (!retryErr) console.log('[MockMate] Session saved with guest fallback:', cfg.sessionId);
+                    }
+                } else {
+                    console.log('[MockMate] Interview session saved to Supabase:', cfg.sessionId);
+                }
+            } else {
+                console.log('[MockMate] Session already exists in Supabase:', cfg.sessionId);
+            }
+
+            sessionReady = true;
+            submitBtn.disabled = false;
+            inputDock.classList.remove('locked');
+            setPersistenceStatus('Supabase Connected ✓');
+            setTimeout(() => setPersistenceStatus(''), 3500);
         } catch (error) {
             console.error('[MockMate] Session init error:', error);
             if (!cfg.sessionId) cfg.sessionId = createSessionId();
             sessionReady = true;
             submitBtn.disabled = false;
             inputDock.classList.remove('locked');
-            setPersistenceStatus('Could not connect — saving locally only.');
-            setTimeout(() => setPersistenceStatus(''), 4000);
+            setPersistenceStatus('Saved locally.');
+            setTimeout(() => setPersistenceStatus(''), 3000);
         }
     }
 
@@ -583,54 +1014,384 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
         if (last) last.scrollIntoView({ behavior: reduceMotion || instant ? 'auto' : 'smooth', block: 'center' });
     }
 
-    function typeInto(el, text, speed = 14) {
+    function typeInto(el, text, speed = 14, seq = generationSeq) {
         return new Promise((resolve) => {
+            if (seq !== generationSeq) {
+                resolve(false);
+                return;
+            }
             el.textContent = '';
             const node = document.createTextNode('');
             const caret = document.createElement('span');
             caret.className = 'caret';
             el.append(node, caret);
-            if (reduceMotion) { node.data = text; caret.remove(); resolve(); return; }
+            if (reduceMotion) {
+                renderFormattedContent(el, text);
+                resolve(seq === generationSeq);
+                return;
+            }
             let i = 0;
+            let timerId = null;
+            let cancelled = false;
+            const finishCancel = () => {
+                if (cancelled) return;
+                cancelled = true;
+                if (timerId) clearTimeout(timerId);
+                caret.remove();
+                resolve(false);
+            };
+            activeTypingCancel = finishCancel;
+
+            const firstSegment = text.split('```')[0].trim();
+            const textToType = firstSegment || text;
             (function tick() {
-                // type a few characters per frame so long answers stay snappy
-                const step = text.length > 160 ? 2 : 1;
-                node.data = text.slice(0, i += step);
-                if (i < text.length) setTimeout(tick, speed);
-                else { caret.remove(); scrollLatest(true); resolve(); }
+                if (cancelled || seq !== generationSeq) {
+                    finishCancel();
+                    return;
+                }
+                const step = textToType.length > 160 ? 2 : 1;
+                node.data = textToType.slice(0, i += step);
+                if (i < textToType.length) {
+                    timerId = setTimeout(tick, speed);
+                } else {
+                    if (activeTypingCancel === finishCancel) activeTypingCancel = null;
+                    caret.remove();
+                    renderFormattedContent(el, text);
+                    scrollLatest(true);
+                    resolve(true);
+                }
             })();
         });
     }
+
+    const PROMPT_PRESETS = {
+        default: `You are MockMate AI, a realistic, professional technical interviewer.
+CRITICAL RULES:
+1. Speak as the interviewer. Listen to what the candidate actually said and respond naturally.
+2. If the candidate asks you a question (e.g. what is X, who created X, explain X), answer it accurately in 1 clear sentence before asking your follow-up interview question.
+3. Keep spoken response strictly UNDER 45 WORDS, plain text only, no markdown symbols.
+4. Professional tone, realistic pacing, never repeat questions.`,
+
+        faang: `You are a Principal Engineering Bar Raiser at a top-tier FAANG company.
+CRITICAL RULES:
+1. Hold a very high technical bar. Challenge the candidate on scale, concurrency, edge cases, failure domains, and performance bottlenecks.
+2. Demand quantitative metrics and precise architectural trade-offs.
+3. If they ask a concept question, answer concisely with deep technical rigor before probing their implementation.
+4. Keep output strictly UNDER 45 WORDS, plain text only.`,
+
+        mentor: `You are a warm, supportive engineering mentor conducting a practice mock interview.
+CRITICAL RULES:
+1. Be encouraging, empathetic, and constructive while maintaining technical accuracy.
+2. Provide gentle guiding nudges if the candidate seems stuck or hesitating.
+3. If they ask any question, explain it clearly in simple terms before moving to the next question.
+4. Keep output strictly UNDER 45 WORDS, conversational and plain text.`,
+
+        architecture: `You are a Senior Distributed Systems Architect interviewing for a backend infrastructure role.
+CRITICAL RULES:
+1. Focus questions on distributed data, caching, database sharding, CAP theorem, idempotency, and message queues.
+2. Test how the candidate handles sudden 100x traffic spikes and cascading network failures.
+3. Keep output strictly UNDER 45 WORDS, plain text only.`,
+
+        rapid: `You are conducting a fast-paced conceptual drill session.
+CRITICAL RULES:
+1. Ask sharp, direct, fundamental questions testing syntax, data structures, and algorithmic complexity.
+2. Move quickly across different topics without lengthy preamble.
+3. Keep output strictly UNDER 30 WORDS, punchy and direct.`
+    };
+
+    function updatePromptBtnBadge() {
+        const custom = localStorage.getItem('mm_custom_prompt');
+        const hasCustom = Boolean(custom && custom.trim() && custom.trim() !== PROMPT_PRESETS.default.trim());
+        $$('.edit-prompt-inline-btn').forEach(btn => {
+            btn.classList.toggle('has-custom', hasCustom);
+            btn.title = hasCustom ? 'Custom Interviewer Prompt Active' : 'Customize AI prompt & rules';
+        });
+    }
+
+    function openPromptModal() {
+        const modal = $('#promptModal');
+        const customPromptText = $('#customPromptText');
+        const presetChips = $$('.preset-pill');
+        const saved = localStorage.getItem('mm_custom_prompt') || PROMPT_PRESETS.default;
+        if (customPromptText) customPromptText.value = saved;
+        presetChips.forEach(chip => {
+            const key = chip.dataset.preset;
+            if (PROMPT_PRESETS[key] && PROMPT_PRESETS[key].trim() === saved.trim()) {
+                chip.classList.add('active');
+            } else {
+                chip.classList.remove('active');
+            }
+        });
+        if (modal) modal.classList.add('show');
+    }
+    window.openMockMatePromptModal = openPromptModal;
 
     function aiBubble(questionText, questionIndex) {
         const div = document.createElement('div');
         div.className = 'chat-bubble ai-bubble';
         div.dataset.questionIndex = String(questionIndex);
-        div.innerHTML = `<div class="bubble-header"><span class="bubble-avatar">${mark(26)}</span><span>MockMate AI</span><span class="bubble-tag">Interviewer</span><span class="question-audio-controls"><button type="button" class="question-audio-btn question-listen" data-question-index="${questionIndex}" aria-label="Listen to current question" title="Listen to question"><i class="bi bi-volume-up-fill" aria-hidden="true"></i></button><button type="button" class="question-audio-btn question-stop" aria-label="Stop question speech" title="Stop speech" disabled><i class="bi bi-stop-fill" aria-hidden="true"></i></button></span></div><div class="bubble-text"></div><span class="question-tts-status" aria-live="polite"></span>`;
+        div.dataset.rawText = questionText;
+        div.innerHTML = `
+            <div class="bubble-header">
+                <span class="bubble-avatar">${mark(26)}</span>
+                <span>MockMate AI</span>
+                <span class="bubble-tag">Interviewer</span>
+                <span class="question-audio-controls">
+                    <button type="button" class="question-audio-btn question-listen" data-question-index="${questionIndex}" aria-label="Listen to current question" title="Listen to question"><i class="bi bi-volume-up-fill" aria-hidden="true"></i></button>
+                    <button type="button" class="question-audio-btn question-stop" aria-label="Stop question speech" title="Stop speech" disabled><i class="bi bi-stop-fill" aria-hidden="true"></i></button>
+                </span>
+            </div>
+            <div class="bubble-text"></div>
+            <span class="question-tts-status" aria-live="polite"></span>
+            <div class="msg-action-bar">
+                <button type="button" class="msg-action-btn copy-msg-btn" title="Copy question">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/></svg>
+                    <span>Copy</span>
+                </button>
+                <button type="button" class="msg-action-btn edit-prompt-inline-btn" title="Customize AI prompt & rules">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg>
+                    <span>Edit Prompt</span>
+                </button>
+            </div>`;
+
         chatHistory.appendChild(div);
         const listenButton = $('.question-listen', div);
         const stopButton = $('.question-stop', div);
         const status = $('.question-tts-status', div);
         listenButton.disabled = true;
-        listenButton.addEventListener('click', () => speakQuestion(questionText, questionIndex, status, listenButton, stopButton));
+        listenButton.addEventListener('click', () => speakQuestion(div.dataset.rawText || questionText, questionIndex, status, listenButton, stopButton));
         stopButton.addEventListener('click', () => {
             stopQuestionSpeech();
             status.textContent = '';
         });
+
+        // Copy button
+        const copyBtn = $('.copy-msg-btn', div);
+        copyBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(div.dataset.rawText || questionText);
+                copyBtn.classList.add('copied');
+                copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.736 3.97a.75.75 0 0 1 1.048 1.06l-7 7a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06L6 10.19l6.236-6.22z"/></svg><span>Copied!</span>';
+                setTimeout(() => {
+                    copyBtn.classList.remove('copied');
+                    copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/></svg><span>Copy</span>';
+                }, 2000);
+            } catch (e) {
+                toast('Question copied');
+            }
+        });
+
+        // Edit Prompt inline button
+        const editPromptInline = $('.edit-prompt-inline-btn', div);
+        editPromptInline.addEventListener('click', () => {
+            openPromptModal();
+        });
+
         return $('.bubble-text', div);
     }
 
-    function userBubble(text, code) {
+    function userBubble(text, answerIdx) {
+        const idx = answerIdx != null ? answerIdx : answers.length;
         const div = document.createElement('div');
         div.className = 'chat-bubble user-bubble';
-        div.innerHTML = '<div class="bubble-header"><span class="bubble-avatar you">You</span><span>Your answer</span></div><div class="bubble-text"></div>';
-        $('.bubble-text', div).textContent = text;
-        if (code) {
-            const pre = document.createElement('pre');
-            pre.className = 'bubble-code';
-            pre.textContent = code;
-            div.appendChild(pre);
-        }
+        div.dataset.answerIndex = String(idx);
+        div.dataset.rawText = text;
+        div.innerHTML = `
+            <div class="bubble-header"><span class="bubble-avatar you">You</span><span>Your answer</span></div>
+            <div class="bubble-text"></div>
+            <div class="msg-action-bar">
+                <button type="button" class="msg-action-btn edit-msg-btn" title="Edit your answer">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg>
+                    <span>Edit</span>
+                </button>
+                <button type="button" class="msg-action-btn copy-msg-btn" title="Copy answer text">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/></svg>
+                    <span>Copy</span>
+                </button>
+            </div>
+            <div class="inline-edit-box" style="display:none;">
+                <textarea class="inline-edit-textarea" rows="3"></textarea>
+                <div class="inline-edit-actions">
+                    <button type="button" class="inline-btn inline-btn-cancel">Cancel</button>
+                    <button type="button" class="inline-btn inline-btn-save">Save & Resubmit</button>
+                </div>
+            </div>`;
+
+        const bodyEl = $('.bubble-text', div);
+        renderFormattedContent(bodyEl, text);
+
+        // Copy handler
+        const copyBtn = $('.copy-msg-btn', div);
+        copyBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(div.dataset.rawText || text);
+                copyBtn.classList.add('copied');
+                copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.736 3.97a.75.75 0 0 1 1.048 1.06l-7 7a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06L6 10.19l6.236-6.22z"/></svg><span>Copied!</span>';
+                setTimeout(() => {
+                    copyBtn.classList.remove('copied');
+                    copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/></svg><span>Copy</span>';
+                }, 2000);
+            } catch (e) {
+                toast('Copied to clipboard');
+            }
+        });
+
+        // Edit handler
+        const editBtn = $('.edit-msg-btn', div);
+        const editBox = $('.inline-edit-box', div);
+        const textarea = $('.inline-edit-textarea', div);
+        const actionBar = $('.msg-action-bar', div);
+        const cancelBtn = $('.inline-btn-cancel', div);
+        const saveBtn = $('.inline-btn-save', div);
+
+        editBtn.addEventListener('click', () => {
+            textarea.value = div.dataset.rawText || text;
+            bodyEl.style.display = 'none';
+            actionBar.style.display = 'none';
+            editBox.style.display = 'block';
+            textarea.focus();
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            editBox.style.display = 'none';
+            bodyEl.style.display = 'block';
+            actionBar.style.display = 'flex';
+        });
+
+        saveBtn.addEventListener('click', async () => {
+            const newText = textarea.value.trim();
+            if (!newText) {
+                toast('Answer cannot be empty.');
+                return;
+            }
+
+            // a) Immediately cancel/abort any ongoing AI generation, typing, and speech
+            abortOngoingGeneration();
+            const mySeq = generationSeq;
+            const controller = new AbortController();
+            activeAbortController = controller;
+
+            div.dataset.rawText = newText;
+            renderFormattedContent(bodyEl, newText);
+            editBox.style.display = 'none';
+            bodyEl.style.display = 'block';
+            actionBar.style.display = 'flex';
+
+            // b) Remove old AI response(s) and any subsequent messages after this edited bubble from UI
+            while (div.nextElementSibling) {
+                div.nextElementSibling.remove();
+            }
+
+            // Truncate chat state to match UI up to this edited message
+            const rawIdx = Number(div.dataset.answerIndex);
+            const isRealAnswer = !Number.isNaN(rawIdx) && rawIdx >= 0;
+            let prevQ = currentQuestionText;
+            let msgMode = currentMode;
+
+            if (isRealAnswer) {
+                if (answers[rawIdx]) {
+                    answers.length = rawIdx + 1;
+                    answers[rawIdx].a = newText;
+                    prevQ = answers[rawIdx].q || prevQ;
+                    msgMode = answers[rawIdx].mode || msgMode;
+                } else {
+                    let prevEl = div.previousElementSibling;
+                    while (prevEl && !prevEl.classList.contains('ai-bubble')) {
+                        prevEl = prevEl.previousElementSibling;
+                    }
+                    prevQ = prevEl?.dataset?.rawText || prevQ;
+                    answers.push({ q: prevQ, a: newText, mode: msgMode });
+                    div.dataset.answerIndex = String(answers.length - 1);
+                }
+                answered = answers.length;
+                questionCount = answered;
+                if (aiEngine && Array.isArray(aiEngine.history)) {
+                    aiEngine.history.length = Math.min(rawIdx, aiEngine.history.length);
+                }
+            } else {
+                let prevEl = div.previousElementSibling;
+                while (prevEl && !prevEl.classList.contains('ai-bubble')) {
+                    prevEl = prevEl.previousElementSibling;
+                }
+                prevQ = prevEl?.dataset?.rawText || currentQuestionText;
+
+                const remainingRealAnswers = $$('.user-bubble', chatHistory).filter(b => Number(b.dataset.answerIndex) >= 0).length;
+                answers.length = Math.min(remainingRealAnswers, answers.length);
+                answered = answers.length;
+                questionCount = Math.max(1, $$('.ai-bubble', chatHistory).length);
+                if (aiEngine && Array.isArray(aiEngine.history)) {
+                    const priorTurns = Math.max(0, $$('.user-bubble', chatHistory).length - 1);
+                    aiEngine.history.length = Math.min(priorTurns, aiEngine.history.length);
+                }
+            }
+
+            if (aiEngine && aiEngine.askedQuestions) {
+                aiEngine.askedQuestions.clear();
+                $$('.ai-bubble', chatHistory).forEach(b => {
+                    const qTxt = b.dataset.rawText;
+                    if (qTxt) aiEngine.askedQuestions.add(qTxt.trim().toLowerCase());
+                });
+            }
+
+            if (isRealAnswer) {
+                saveAnswerToSupabase({
+                    questionIndex: Number(div.dataset.answerIndex) + 1,
+                    q: prevQ,
+                    a: newText,
+                    mode: msgMode
+                }).catch(() => {});
+            }
+
+            toast('Updated! Generating fresh response…', 2500);
+
+            // c) Trigger a fresh AI response strictly for the edited message only
+            busy = true;
+            inputDock.classList.add('locked');
+            submitLabel.textContent = 'Analyzing…';
+            const typing = typingBubble();
+
+            let refreshedQ = '';
+            try {
+                refreshedQ = await aiEngine.generateNextQuestion(prevQ, newText, cfg, {
+                    mode: msgMode,
+                    questionIndex: questionCount,
+                    total: TOTAL,
+                    signal: controller.signal
+                });
+            } catch (err) {
+                if (err?.name === 'AbortError' || mySeq !== generationSeq) {
+                    typing.remove();
+                    return;
+                }
+                console.warn('[MockMate] Edit regeneration warning:', err);
+                refreshedQ = aiEngine.generateLocalAdaptiveQuestion(prevQ, newText, cfg);
+            }
+
+            if (mySeq !== generationSeq) {
+                typing.remove();
+                return;
+            }
+            if (activeAbortController === controller) activeAbortController = null;
+
+            stopQuestionSpeech();
+            typing.remove();
+
+            questionCount = Math.min(TOTAL, questionCount + 1);
+            currentQuestionText = refreshedQ || aiEngine.generateLocalAdaptiveQuestion(prevQ, newText, cfg);
+            updateProgress();
+
+            const typedOk = await typeInto(aiBubble(currentQuestionText, questionCount), currentQuestionText, 14, mySeq);
+            if (!typedOk || mySeq !== generationSeq) return;
+
+            setTimeout(() => {
+                if (mySeq === generationSeq) enableQuestionAudio(questionCount);
+            }, reduceMotion ? 0 : 550);
+
+            busy = false;
+            inputDock.classList.remove('locked');
+            submitLabel.textContent = LABELS[currentMode];
+        });
+
         chatHistory.appendChild(div);
         scrollLatest();
         return div;
@@ -703,44 +1464,23 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
         listenButton.disabled = true;
         listenButton.setAttribute('aria-busy', 'true');
         stopButton.disabled = false;
-        statusEl.textContent = 'Generating speech…';
+        statusEl.textContent = 'Speaking…';
 
-        try {
-            const client = window.mockmateSupabase;
-            if (!sessionReady || !client) throw new Error('Supabase client not available — using browser speech.');
-            const { data, error } = await client.functions.invoke('gemini-tts', { body: { text } });
-            if (requestId !== speechRequestId) return;
-            if (error) throw error;
-            if (!data?.audioBase64) throw new Error(data?.error || 'Gemini returned no audio.');
-
-            const bytes = Uint8Array.from(atob(data.audioBase64), character => character.charCodeAt(0));
-            speechAudioUrl = URL.createObjectURL(new Blob([bytes], { type: data.mimeType || 'audio/wav' }));
-            speechAudio = new Audio(speechAudioUrl);
-            speechAudio.onended = () => {
-                if (requestId !== speechRequestId) return;
-                statusEl.textContent = '';
-                stopButton.disabled = true;
-                speechAudio = null;
-                if (speechAudioUrl) URL.revokeObjectURL(speechAudioUrl);
-                speechAudioUrl = null;
-            };
-            await speechAudio.play();
-            statusEl.textContent = 'Speaking with Gemini.';
-            listenButton.disabled = false;
-            listenButton.removeAttribute('aria-busy');
-        } catch (error) {
-            if (requestId !== speechRequestId) return;
-            console.warn('Gemini TTS unavailable; using browser speech:', error);
-            statusEl.textContent = 'Gemini speech unavailable. Using browser voice.';
-            listenButton.disabled = false;
-            listenButton.removeAttribute('aria-busy');
-            playBrowserSpeech(text, statusEl, stopButton, requestId);
-        }
+        // Strip code blocks so voice only reads the spoken conversational text
+        const cleanSpoken = text.replace(/```[\s\S]*?```/g, '').replace(/[*#_`]/g, '').trim();
+        playBrowserSpeech(cleanSpoken || text, statusEl, stopButton, requestId);
+        listenButton.disabled = false;
+        listenButton.removeAttribute('aria-busy');
     }
 
     // First question
-    typeInto(aiBubble(currentQuestionText, 1), currentQuestionText, 16).then(() => {
-        setTimeout(() => enableQuestionAudio(1), reduceMotion ? 0 : 550);
+    const initialSeq = generationSeq;
+    typeInto(aiBubble(currentQuestionText, 1), currentQuestionText, 16, initialSeq).then((ok) => {
+        if (ok && initialSeq === generationSeq) {
+            setTimeout(() => {
+                if (initialSeq === generationSeq) enableQuestionAudio(1);
+            }, reduceMotion ? 0 : 550);
+        }
     });
 
     function enableQuestionAudio(questionIndex) {
@@ -763,8 +1503,8 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
     addEventListener('resize', moveIndicator);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveIndicator);
 
-    const HINTS = { text: 'Tip: structure it with STAR', voice: 'Speak naturally — edit the text before sending', code: 'Run your tests, then submit' };
-    const LABELS = { text: 'Submit Answer', voice: 'Submit Answer', code: 'Submit Solution' };
+    const HINTS = { text: 'Tip: Structure with STAR · Paste code anytime', voice: 'Speak naturally — edit the text before sending' };
+    const LABELS = { text: 'Submit Answer', voice: 'Submit Answer' };
 
     tabs.forEach((tab) => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
 
@@ -775,21 +1515,17 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
         tabs.forEach((t) => t.classList.toggle('active', t.dataset.mode === mode));
         moveIndicator();
         $$('.mode-view').forEach((v) => v.classList.toggle('active', v.dataset.view === mode));
-        $('#dockHint').textContent = HINTS[mode];
-        submitLabel.textContent = LABELS[mode];
+        $('#dockHint').textContent = HINTS[mode] || HINTS.text;
+        submitLabel.textContent = LABELS[mode] || LABELS.text;
         $('#dockKbd').style.visibility = mode === 'text' ? 'visible' : 'hidden';
-        const split = mode === 'code';
-        workspace.classList.toggle('split-mode', split);
-        workspace.classList.toggle('center-mode', !split);
-        if (split) {
-            setTimeout(() => { cm.refresh(); cm.focus(); }, 60);
-            if (innerWidth < 1024) setTimeout(() => $('#codePanel').scrollIntoView({ behavior: 'smooth' }), 120);
-        }
         if (mode === 'voice') { sizeWave(); startWaveLoop(); }
     }
 
     /* ───────────── 6. Text input extras ───────────── */
-    textInput.addEventListener('input', () => { $('#charCount').textContent = textInput.value.length; });
+    textInput.addEventListener('input', () => {
+        $('#charCount').textContent = textInput.value.length;
+        updateStarRadar(textInput.value);
+    });
     textInput.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') submitAnswer(); });
     $$('.star-chips button').forEach((b) => b.addEventListener('click', () => {
         const add = (textInput.value && !textInput.value.endsWith('\n') ? '\n' : '') + b.dataset.star;
@@ -853,6 +1589,7 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
             transcript.append(s);
         }
         transcript.scrollTop = transcript.scrollHeight;
+        updateStarRadar(transcript.textContent);
     }
 
     async function startVoice() {
@@ -919,400 +1656,383 @@ CRITICAL INTERVIEWING RULES (MANDATORY):
     micBtn.addEventListener('click', () => (recording ? stopVoice() : startVoice()));
     $('#clearVoice').addEventListener('click', () => { finalText = ''; transcript.textContent = ''; $('#voiceNote').textContent = ''; });
 
-    /* ───────────── 8. Code editor ───────────── */
-    let problemTests = null;
-    function getProblemTests() {
-        if (!problemTests) {
-            const big = Array.from({ length: 20000 }, (_, i) => i + 1);
-            problemTests = [
-            { name: 'Example 1 · [2,7,11,15], 9', args: [[2, 7, 11, 15], 9], expected: [0, 1] },
-            { name: 'Example 2 · [3,2,4], 6', args: [[3, 2, 4], 6], expected: [1, 2] },
-            { name: 'Duplicates · [3,3], 6', args: [[3, 3], 6], expected: [0, 1] },
-            { name: 'Large input · 20,000 items', args: [big, 39999], expected: [19998, 19999] }
-            ];
+    /* ───────────── 8. In-Chat Code Cards & Intelligence ───────────── */
+    function estimateComplexity(code) {
+        let time = 'O(1)', space = 'O(1)';
+        const clean = code.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
+        
+        // Nested loop check
+        const nestedLoops = /(?:for|while)\s*\([^)]*\)\s*\{[^}]*(?:for|while)\s*\(|(?:for|while)\s+[a-zA-Z_]\w*\s+in[\s\S]*?(?:for|while)\s+[a-zA-Z_]\w*\s+in/m;
+        const singleLoop = /\b(for|while)\b/;
+        const sortCheck = /\b(sort|sorted)\b/;
+        const mapCheck = /\b(Map|Set|dict|set|defaultdict|hash|Object\.keys|Object\.values)\b|(?:\bnew\s+Map|\bnew\s+Set|\{\s*[a-zA-Z0-9_'"]+\s*:)/;
+        const recursionCheck = /\b(solve|recurse|dfs|bfs|helper)\s*\([^)]*\)/;
+
+        if (nestedLoops.test(clean)) {
+            time = 'O(n²)';
+        } else if (sortCheck.test(clean)) {
+            time = 'O(n log n)';
+        } else if (singleLoop.test(clean)) {
+            time = 'O(n)';
+        } else if (recursionCheck.test(clean)) {
+            time = 'O(2ⁿ) or O(log n)';
         }
-        return problemTests;
-    }
 
-    const LANGS = {
-        javascript: { name: 'JavaScript', badge: 'JS', file: 'solution.js', mode: 'javascript', indent: 2, runs: 'browser', starter:
-`/**
- * @param {number[]} nums
- * @param {number} target
- * @returns {number[]}
- */
-function solve(nums, target) {
-  // Write your solution here
-
-}
-` },
-        typescript: { name: 'TypeScript', badge: 'TS', file: 'solution.ts', mode: { name: 'javascript', typescript: true }, indent: 2, runs: 'browser', starter:
-`function solve(nums: number[], target: number): number[] {
-  // Write your solution here
-  return [];
-}
-` },
-        python: { name: 'Python', badge: 'PY', file: 'solution.py', mode: 'python', indent: 4, runs: 'browser', starter:
-`def solve(nums, target):
-    # Write your solution here
-    pass
-` },
-        java: { name: 'Java', badge: 'JV', file: 'Solution.java', mode: 'text/x-java', indent: 4, runs: 'remote', starter:
-`import java.util.*;
-
-public class Solution {
-    static int[] solve(int[] nums, int target) {
-        // Write your solution here
-        return new int[]{};
-    }
-
-    public static void main(String[] args) {
-        System.out.println(Arrays.toString(solve(new int[]{2, 7, 11, 15}, 9)));
-    }
-}
-` },
-        cpp: { name: 'C++', badge: 'C++', file: 'main.cpp', mode: 'text/x-c++src', indent: 4, runs: 'remote', starter:
-`#include <bits/stdc++.h>
-using namespace std;
-
-vector<int> solve(vector<int>& nums, int target) {
-    // Write your solution here
-    return {};
-}
-
-int main() {
-    vector<int> nums = {2, 7, 11, 15};
-    auto r = solve(nums, 9);
-    for (int x : r) cout << x << " ";
-    cout << endl;
-    return 0;
-}
-` }
-    };
-
-    let currentLang = 'javascript';
-    const savedCode = {};
-    const codePanel = $('#codePanel');
-
-    const cmOpts = () => ({
-        value: LANGS[currentLang].starter, mode: LANGS[currentLang].mode, theme: 'mm',
-        lineNumbers: true, tabSize: LANGS[currentLang].indent, indentUnit: LANGS[currentLang].indent,
-        autoCloseBrackets: true, matchBrackets: true, styleActiveLine: true, lineWrapping: false,
-        extraKeys: {
-            Tab: (c) => (c.somethingSelected() ? c.indentSelected('add') : c.replaceSelection(' '.repeat(c.getOption('indentUnit')), 'end')),
-            'Shift-Tab': (c) => c.indentSelected('subtract'),
-            'Ctrl-Enter': () => runTests(), 'Cmd-Enter': () => runTests()
+        if (mapCheck.test(clean) || (singleLoop.test(clean) && /(?:push|append|add|\[\])\b/.test(clean))) {
+            space = 'O(n)';
         }
-    });
-
-    let cm;
-    if (typeof CodeMirror !== 'undefined') {
-        cm = CodeMirror($('#editorHost'), cmOpts());
-        cm.on('cursorActivity', () => { const c = cm.getCursor(); $('#stLn').textContent = c.line + 1; $('#stCol').textContent = c.ch + 1; });
-    } else {
-        // Offline fallback: plain textarea with the same tiny API
-        const ta = document.createElement('textarea');
-        ta.style.cssText = 'width:100%;height:100%;padding:14px;background:transparent;color:#E2E8F0;border:0;outline:0;font:14px/1.7 monospace;resize:none';
-        ta.value = LANGS[currentLang].starter;
-        $('#editorHost').appendChild(ta);
-        cm = { getValue: () => ta.value, setValue: (v) => { ta.value = v; }, setOption() {}, refresh() {}, focus: () => ta.focus(), on() {} };
-        toast('Editor library could not load — using a basic editor.');
+        return { time, space };
     }
 
-    function setLang(key) {
-        if (key === currentLang) return;
-        savedCode[currentLang] = cm.getValue();
-        currentLang = key;
-        const L = LANGS[key];
-        cm.setOption('mode', L.mode);
-        cm.setOption('tabSize', L.indent);
-        cm.setOption('indentUnit', L.indent);
-        cm.setValue(savedCode[key] ?? L.starter);
-        $('#langBadge').textContent = L.badge; $('#langName').textContent = L.name;
-        $('#fileBadge').textContent = L.badge; $('#fileName').textContent = L.file;
-        $('#stLang').textContent = L.name;
-        $('#runLabel').textContent = L.runs === 'browser' ? 'Run Tests' : 'Run';
-        lastRun = null;
-        if (L.runs === 'remote' && !RUNNER_URL) toast(`${L.name}: editing works here — set RUNNER_URL in interview.js to execute it.`, 4200);
-        setTimeout(() => cm.refresh(), 30);
+    function detectCodeLanguage(code) {
+        if (/\b(def|elif|import\s+[a-z_]+|print\(|self\.)\b/.test(code)) return 'python';
+        if (/\b(const|let|var|console\.log|function|=>)\b/.test(code)) return 'javascript';
+        if (/\b(interface|type\s+[A-Z]|:\s*(string|number|boolean))\b/.test(code)) return 'typescript';
+        if (/\b(public\s+class|System\.out\.println|String\[\])\b/.test(code)) return 'java';
+        if (/\b(#include|std::|cout|cin)\b/.test(code)) return 'cpp';
+        if (/\b(package\s+main|func\s+[A-Z]|fmt\.Print)\b/.test(code)) return 'go';
+        if (/\b(fn\s+main|let\s+mut|println!)\b/.test(code)) return 'rust';
+        if (/\b(SELECT|INSERT|UPDATE|DELETE|FROM|WHERE)\b/i.test(code)) return 'sql';
+        return 'code';
     }
 
-    // Language picker
-    const langBtn = $('#langBtn'), langMenu = $('#langMenu');
-    langMenu.innerHTML = Object.entries(LANGS).map(([k, L]) =>
-        `<li role="option" data-lang="${k}" class="${k === currentLang ? 'active' : ''}"><span class="lang-badge">${L.badge}</span>${L.name}<small class="${L.runs === 'browser' ? 'live' : ''}">${L.runs === 'browser' ? 'Runs in browser' : (RUNNER_URL ? 'Remote runner' : 'Editor only')}</small></li>`).join('');
-    function closeLang() { langMenu.classList.remove('open'); langBtn.setAttribute('aria-expanded', 'false'); }
-    langBtn.addEventListener('click', (e) => { e.stopPropagation(); const o = langMenu.classList.toggle('open'); langBtn.setAttribute('aria-expanded', String(o)); });
-    langMenu.addEventListener('click', (e) => {
-        const li = e.target.closest('li'); if (!li) return;
-        $$('li', langMenu).forEach((x) => x.classList.toggle('active', x === li));
-        setLang(li.dataset.lang); closeLang();
-    });
-    document.addEventListener('click', closeLang);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLang(); });
+    function createCodeCard(lang, codeText) {
+        const detectedLang = (lang && lang.trim()) ? lang.trim().toLowerCase() : detectCodeLanguage(codeText);
+        const { time, space } = estimateComplexity(codeText);
 
-    $('#resetCodeBtn').addEventListener('click', () => { cm.setValue(LANGS[currentLang].starter); lastRun = null; toast('Code reset to the starter template.'); });
+        const card = document.createElement('div');
+        card.className = 'in-chat-code-card';
 
-    // Console tabs
-    let consoleTab = 'tests', lastRender = { tests: null, logs: null };
-    $$('.console-tab').forEach((t) => t.addEventListener('click', () => { consoleTab = t.dataset.ctab; $$('.console-tab').forEach((x) => x.classList.toggle('active', x === t)); drawConsole(); }));
+        const header = document.createElement('div');
+        header.className = 'code-card-header';
 
-    /* ── Runners ── */
-    function jsWorkerMain() {
-        self.onmessage = (e) => {
-            const { code, tests } = e.data; const logs = [];
-            const fmt = (a) => a.map((x) => { if (typeof x === 'string') return x; try { return JSON.stringify(x); } catch (_) { return String(x); } }).join(' ');
-            ['log', 'info', 'warn', 'error'].forEach((k) => { console[k] = (...a) => logs.push((k === 'error' || k === 'warn' ? '! ' : '') + fmt(a)); });
-            let fn;
+        const badges = document.createElement('div');
+        badges.className = 'code-card-badges';
+
+        const langPill = document.createElement('span');
+        langPill.className = 'code-lang-pill';
+        langPill.textContent = detectedLang.toUpperCase();
+        badges.appendChild(langPill);
+
+        const timePill = document.createElement('span');
+        timePill.className = 'complexity-pill';
+        timePill.textContent = `Time: ${time}`;
+        badges.appendChild(timePill);
+
+        const spacePill = document.createElement('span');
+        spacePill.className = 'complexity-pill';
+        spacePill.textContent = `Space: ${space}`;
+        badges.appendChild(spacePill);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'copy-code-btn';
+        copyBtn.type = 'button';
+        copyBtn.innerHTML = `
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M11 2H4a2 2 0 0 0-2 2v7h2V4h7V2zm2 3H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 9H6V7h7v7z" fill="currentColor"/></svg>
+            <span>Copy Code</span>
+        `;
+        copyBtn.addEventListener('click', async () => {
             try {
-                fn = (new Function(code + '\n;return typeof solve === "function" ? solve : undefined;'))();
-                if (!fn) throw new Error('Define a function named "solve".');
-            } catch (err) { self.postMessage({ error: String(err && err.message || err), logs }); return; }
-            const norm = (a) => (Array.isArray(a) && a.length === 2 ? [...a].sort((x, y) => x - y).join(',') : null);
-            const results = tests.map((t) => {
-                const args = JSON.parse(JSON.stringify(t.args)); const t0 = performance.now(); let out, err = null;
-                try { out = fn(...args); } catch (ex) { err = String(ex); }
-                const ms = performance.now() - t0;
-                let safe; try { safe = JSON.parse(JSON.stringify(out === undefined ? null : out)); } catch (_) { safe = String(out); }
-                return { name: t.name, pass: !err && norm(out) !== null && norm(out) === norm(t.expected), ms, out: err ? null : safe, err, expected: t.expected };
-            });
-            self.postMessage({ results, logs });
-        };
-    }
-
-    function pyWorkerMain() {
-        let py = null;
-        self.onmessage = async (e) => {
-            const { id, code, tests, harness } = e.data;
-            try {
-                if (!py) {
-                    self.postMessage({ id, type: 'status', text: 'Loading Python runtime (first run only)…' });
-                    importScripts('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js');
-                    py = await loadPyodide();
-                }
-                py.globals.set('USER_CODE', code);
-                py.globals.set('TESTS_JSON', JSON.stringify(tests));
-                const out = await py.runPythonAsync(harness);
-                self.postMessage({ id, type: 'done', payload: JSON.parse(out) });
-            } catch (ex) { self.postMessage({ id, type: 'error', message: String(ex && ex.message || ex) }); }
-        };
-    }
-
-    const PY_HARNESS = `
-import json, io, time, traceback
-from contextlib import redirect_stdout
-buf = io.StringIO(); ns = {}; results = []; err = None
-try:
-    with redirect_stdout(buf):
-        exec(USER_CODE, ns)
-    fn = ns.get('solve')
-    if fn is None:
-        raise NameError('Define a function named solve')
-    for t in json.loads(TESTS_JSON):
-        t0 = time.perf_counter(); out = None; e = None
-        try:
-            with redirect_stdout(buf):
-                out = fn(*t['args'])
-        except Exception as ex:
-            e = type(ex).__name__ + ': ' + str(ex)
-        ms = (time.perf_counter() - t0) * 1000
-        ok = e is None and isinstance(out, (list, tuple)) and len(out) == 2 and sorted(out) == sorted(t['expected'])
-        results.append({'name': t['name'], 'pass': ok, 'ms': ms, 'out': list(out) if isinstance(out, (list, tuple)) else None, 'err': e, 'expected': t['expected']})
-except Exception:
-    err = traceback.format_exc(limit=3)
-json.dumps({'results': results, 'logs': buf.getvalue().splitlines(), 'error': err})
-`;
-
-    function blobWorker(fn) {
-        const url = URL.createObjectURL(new Blob([`(${fn.toString()})()`], { type: 'text/javascript' }));
-        const w = new Worker(url);
-        return { w, url };
-    }
-
-    function runJs(code, timeout = 4000) {
-        return new Promise((resolve) => {
-            const { w, url } = blobWorker(jsWorkerMain);
-            const done = (v) => { clearTimeout(timer); w.terminate(); URL.revokeObjectURL(url); resolve(v); };
-            const timer = setTimeout(() => done({ timeout: true }), timeout);
-            w.onmessage = (e) => done(e.data);
-            w.onerror = (e) => done({ error: e.message || 'Script error' });
-            w.postMessage({ code, tests: getProblemTests() });
+                await navigator.clipboard.writeText(codeText);
+                copyBtn.classList.add('copied');
+                $('span', copyBtn).textContent = 'Copied!';
+                setTimeout(() => {
+                    copyBtn.classList.remove('copied');
+                    $('span', copyBtn).textContent = 'Copy Code';
+                }, 2000);
+            } catch (_) {
+                $('span', copyBtn).textContent = 'Failed';
+            }
         });
+
+        header.appendChild(badges);
+        header.appendChild(copyBtn);
+
+        const body = document.createElement('div');
+        body.className = 'code-card-body';
+        const pre = document.createElement('pre');
+        const codeEl = document.createElement('code');
+        codeEl.textContent = codeText;
+        pre.appendChild(codeEl);
+        body.appendChild(pre);
+
+        card.appendChild(header);
+        card.appendChild(body);
+        return card;
     }
 
-    let pyW = null, pyId = 0, pyWarm = false;
-    function runPython(code) {
-        return new Promise((resolve) => {
-            if (!pyW) { pyW = blobWorker(pyWorkerMain); pyWarm = false; }
-            const id = ++pyId;
-            const limit = () => (pyWarm ? 8000 : 60000); // first run downloads the runtime
-            let timer = setTimeout(fail, limit());
-            function fail() { pyW.w.terminate(); URL.revokeObjectURL(pyW.url); pyW = null; resolve({ timeout: true }); }
-            pyW.w.onmessage = (e) => {
-                if (e.data.id !== id) return;
-                if (e.data.type === 'status') { setStatus(e.data.text, true); return; }
-                clearTimeout(timer);
-                if (e.data.type === 'done') { pyWarm = true; resolve(e.data.payload); }
-                else resolve({ error: e.data.message });
-            };
-            pyW.w.onerror = (e) => { clearTimeout(timer); resolve({ error: e.message || 'Python worker error' }); };
-            pyW.w.postMessage({ id, code, tests: getProblemTests(), harness: PY_HARNESS });
-        });
-    }
+    function renderFormattedContent(container, rawText) {
+        container.innerHTML = '';
+        if (!rawText) return;
 
-    let tsLoading = null;
-    function loadTs() {
-        if (window.ts) return Promise.resolve();
-        if (!tsLoading) tsLoading = new Promise((res, rej) => {
-            const s = document.createElement('script');
-            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/typescript/5.4.5/typescript.min.js';
-            s.onload = res; s.onerror = () => rej(new Error('Could not load the TypeScript compiler.'));
-            document.head.appendChild(s);
-        });
-        return tsLoading;
-    }
+        // Check for fenced code blocks ```lang\ncode\n```
+        const fenceRegex = /```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g;
+        let lastIdx = 0;
+        let match;
+        let foundFence = false;
 
-    async function runRemote(code) {
-        const L = LANGS[currentLang];
-        if (!RUNNER_URL) return { logs: [`! ${L.name} can be edited here, but running it needs a backend.`, 'Set RUNNER_URL at the top of interview.js to a Piston-compatible endpoint.'], noTests: true };
-        try {
-            const res = await fetch(RUNNER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ language: currentLang === 'cpp' ? 'c++' : 'java', version: '*', files: [{ name: L.file, content: code }] }) });
-            const j = await res.json(); const r = j.run || {};
-            const logs = ((r.stdout || '') + (r.stderr ? '\n! ' + r.stderr : '')).split('\n').filter((l) => l !== '');
-            return { logs: logs.length ? logs : ['(no output)'], noTests: true };
-        } catch (ex) { return { error: 'Runner request failed: ' + ex.message }; }
-    }
-
-    /* ── Run flow + rendering ── */
-    let running = false;
-    function setStatus(text, busyDot) { $('#statusText').textContent = text; $('#statusDot').classList.toggle('busy', !!busyDot); }
-
-    async function runTests() {
-        if (running) return;
-        running = true;
-        codePanel.classList.add('running');
-        $('#runLabel').textContent = 'Running…';
-        setStatus('Running…', true);
-        consoleTab = 'tests';
-        $$('.console-tab').forEach((x) => x.classList.toggle('active', x.dataset.ctab === 'tests'));
-        $('#testBody').innerHTML = '<div class="skeleton"></div>'.repeat(4);
-        $('#consoleSummary').innerHTML = '';
-        const L = LANGS[currentLang];
-        let code = cm.getValue(), res;
-        const t0 = performance.now();
-        try {
-            if (currentLang === 'javascript') res = await runJs(code);
-            else if (currentLang === 'typescript') {
-                setStatus('Compiling TypeScript…', true);
-                await loadTs();
-                const out = window.ts.transpileModule(code, { compilerOptions: { target: window.ts.ScriptTarget.ES2020 } });
-                res = await runJs(out.outputText);
-            } else if (currentLang === 'python') res = await runPython(code);
-            else res = await runRemote(code);
-        } catch (ex) { res = { error: ex.message || String(ex) }; }
-
-        lastRender = { tests: res, logs: res };
-        lastRun = res.results ? { passed: res.results.filter((r) => r.pass).length, total: res.results.length } : null;
-        drawConsole();
-        running = false;
-        codePanel.classList.remove('running');
-        $('#runLabel').textContent = L.runs === 'browser' ? 'Run Tests' : 'Run';
-        setStatus(`Done in ${Math.round(performance.now() - t0)} ms`);
-        if (lastRun) {
-            if (lastRun.passed === lastRun.total) celebrate();
-            else { codePanel.classList.remove('shake'); void codePanel.offsetWidth; codePanel.classList.add('shake'); }
+        while ((match = fenceRegex.exec(rawText)) !== null) {
+            foundFence = true;
+            const textBefore = rawText.slice(lastIdx, match.index);
+            if (textBefore.trim()) {
+                const p = document.createElement('p');
+                p.textContent = textBefore.trim();
+                p.style.whiteSpace = 'pre-wrap';
+                container.appendChild(p);
+            }
+            const lang = match[1] || '';
+            const code = match[2] ? match[2].trim() : '';
+            if (code) {
+                container.appendChild(createCodeCard(lang, code));
+            }
+            lastIdx = match.index + match[0].length;
         }
-    }
 
-    function drawConsole() {
-        const body = $('#testBody'), sum = $('#consoleSummary'), res = lastRender.tests;
-        if (!res) return;
-        if (consoleTab === 'console') {
-            const logs = res.logs || [];
-            body.innerHTML = logs.length ? logs.map((l) => `<div class="log-line ${l.startsWith('!') ? 'err' : ''}">${esc(l.replace(/^! /, ''))}</div>`).join('') : '<div class="log-empty">Nothing printed. Use console.log() / print() to debug.</div>';
+        if (foundFence) {
+            const remaining = rawText.slice(lastIdx);
+            if (remaining.trim()) {
+                const p = document.createElement('p');
+                p.textContent = remaining.trim();
+                p.style.whiteSpace = 'pre-wrap';
+                container.appendChild(p);
+            }
             return;
         }
-        if (res.timeout) { body.innerHTML = '<div class="test-row test-fail"><span class="test-ico">!</span><div><span class="test-name">Time limit exceeded</span><span class="test-detail">Your code ran too long — check for an infinite loop or an O(n²) approach.</span></div></div>'; sum.innerHTML = '<span class="pill pill-fail">Timeout</span>'; return; }
-        if (res.error) { body.innerHTML = `<div class="test-row test-fail"><span class="test-ico">!</span><div><span class="test-name">Error</span><span class="test-detail">${esc(res.error)}</span></div></div>`; sum.innerHTML = '<span class="pill pill-fail">Error</span>'; return; }
-        if (res.noTests) { body.innerHTML = (res.logs || []).map((l) => `<div class="log-line ${l.startsWith('!') ? 'err' : ''}">${esc(l.replace(/^! /, ''))}</div>`).join(''); sum.innerHTML = ''; return; }
-        const passed = res.results.filter((r) => r.pass).length, total = res.results.length;
-        sum.innerHTML = `<span class="pill ${passed === total ? 'pill-pass' : 'pill-fail'}">${passed}/${total} passed</span><span class="console-bar" style="--p:0%"><i></i></span>`;
-        requestAnimationFrame(() => requestAnimationFrame(() => $('.console-bar', sum).style.setProperty('--p', (passed / total * 100) + '%')));
-        body.innerHTML = res.results.map((r, i) => {
-            const ms = r.ms < 1 ? '<1 ms' : Math.round(r.ms) + ' ms';
-            const detail = r.pass ? '' : `<span class="test-detail">${r.err ? esc(r.err) : `Expected ${esc(JSON.stringify(r.expected))}, got ${esc(JSON.stringify(r.out))}`}</span>`;
-            return `<div class="test-row ${r.pass ? 'test-pass' : 'test-fail'}" style="--i:${i}"><span class="test-ico">${r.pass ? '✓' : '✕'}</span><div style="flex:1;min-width:0"><span class="test-name">${esc(r.name)}</span>${detail}</div><span class="test-ms">${ms}</span></div>`;
-        }).join('');
-    }
 
-    function celebrate() {
-        const banner = document.createElement('div');
-        banner.className = 'ide-banner';
-        banner.innerHTML = '<svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="m3 8.5 3.2 3.2L13 4.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> All tests passed';
-        codePanel.appendChild(banner);
-        requestAnimationFrame(() => banner.classList.add('show'));
-        setTimeout(() => banner.remove(), 2700);
-        if (reduceMotion) return;
-        const r = $('#runTestsBtn').getBoundingClientRect();
-        const colors = ['#34D399', '#6EE7B7', '#0E9F7E', '#FDBA74', '#E2E8F0'];
-        for (let i = 0; i < 26; i++) {
-            const c = document.createElement('i');
-            c.className = 'confetti';
-            const a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 140;
-            c.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;background:${colors[i % colors.length]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d + 40}px;--rot:${Math.random() * 720 - 360}deg`;
-            document.body.appendChild(c);
-            setTimeout(() => c.remove(), 1200);
+        // Check if rawText is entirely or largely unformatted code
+        const isCodeHeuristic = /^\s*(def|class|function|const|let|var|import|export|public|#include|package)\b/m.test(rawText) &&
+                                /[;{}]\s*$/m.test(rawText) && rawText.includes('\n');
+
+        if (isCodeHeuristic) {
+            container.appendChild(createCodeCard('', rawText.trim()));
+            return;
         }
+
+        // Standard conversational prose
+        const p = document.createElement('p');
+        p.textContent = rawText;
+        p.style.whiteSpace = 'pre-wrap';
+        container.appendChild(p);
     }
 
-    $('#runTestsBtn').addEventListener('click', runTests);
+    /* ───────────── STAR Radar Indicator ───────────── */
+    function updateStarRadar(text) {
+        const sEl = $('#badgeS'), tEl = $('#badgeT'), aEl = $('#badgeA'), rEl = $('#badgeR');
+        if (!sEl || !tEl || !aEl || !rEl) return;
+        const lower = (text || '').toLowerCase();
+
+        const hasS = /\b(when|situation|project|company|context|while working|during|faced|working on|back in|team was|at my previous)\b/i.test(lower);
+        const hasT = /\b(task|goal|objective|responsible|assigned|needed to|had to|duty|target|mission|challenge|problem)\b/i.test(lower);
+        const hasA = /\b(i |action|implemented|built|developed|designed|created|optimized|refactored|led|executed|wrote|fixed|decided|analyzed|investigated|migrated)\b/i.test(lower);
+        const hasR = /\b(result|outcome|impact|increased|reduced|improved|decreased|saved|delivered|achieved|successful|%|percent|boosted|finally|metric)\b/i.test(lower);
+
+        sEl.classList.toggle('active', hasS);
+        tEl.classList.toggle('active', hasT);
+        aEl.classList.toggle('active', hasA);
+        rEl.classList.toggle('active', hasR);
+    }
+
+    /* ───────────── Lifeline: Get Hint Button ───────────── */
+    const hintBtn = $('#hintBtn');
+    if (hintBtn) {
+        hintBtn.addEventListener('click', async () => {
+            if (busy || !currentQuestionText) return;
+            abortOngoingGeneration();
+            const mySeq = generationSeq;
+            const controller = new AbortController();
+            activeAbortController = controller;
+
+            busy = true;
+            inputDock.classList.add('locked');
+            toast('Asking interviewer for a subtle hint…');
+
+            // Add candidate hint inquiry into chat (answerIdx = -1 marks non-scored hint turn)
+            userBubble('💡 Interviewer, could you give me a subtle hint or clarifying nudge on this question?', -1);
+
+            const typing = typingBubble();
+            try {
+                const hintResponse = await aiEngine.generateNextQuestion(
+                    currentQuestionText,
+                    'Interviewer, could you please give me a subtle hint or clarifying nudge to unblock me without giving away the full solution?',
+                    cfg,
+                    { mode: 'text', questionIndex: questionCount, total: TOTAL, signal: controller.signal }
+                );
+                if (mySeq !== generationSeq) { typing.remove(); return; }
+                if (activeAbortController === controller) activeAbortController = null;
+                typing.remove();
+                questionCount++;
+                const bubble = aiBubble(hintResponse, questionCount);
+                const typedOk = await typeInto(bubble, hintResponse, 12, mySeq);
+                if (typedOk && mySeq === generationSeq) {
+                    setTimeout(() => {
+                        if (mySeq === generationSeq) enableQuestionAudio(questionCount);
+                    }, reduceMotion ? 0 : 500);
+                }
+            } catch (err) {
+                if (err?.name === 'AbortError' || mySeq !== generationSeq) {
+                    typing.remove();
+                    return;
+                }
+                console.warn('[MockMate] Hint generation failed:', err);
+                if (activeAbortController === controller) activeAbortController = null;
+                typing.remove();
+                const fallbackHint = 'Consider breaking the problem down into inputs, edge cases, and the primary bottleneck. What data structure gives you O(1) lookups here?';
+                const bubble = aiBubble(fallbackHint, questionCount);
+                await typeInto(bubble, fallbackHint, 12, mySeq);
+            } finally {
+                if (mySeq === generationSeq) {
+                    busy = false;
+                    inputDock.classList.remove('locked');
+                }
+            }
+        });
+    }
+
+    /* ───────────── Offline Toggle & Mode Badge ───────────── */
+    const offlineToggle = $('#offlineToggle');
+    if (offlineToggle) {
+        function updateOfflineUI(isOff) {
+            offlineToggle.classList.toggle('is-offline', isOff);
+            offlineToggle.setAttribute('aria-checked', isOff ? 'true' : 'false');
+            offlineToggle.title = isOff 
+                ? 'Active: Local Offline Mode (Click to switch to Cloud Mode)'
+                : 'Active: Cloud Mode (Click to switch to Local Offline Mode)';
+            const label = offlineToggle.querySelector('.status-text') || offlineToggle.querySelector('#offlineLabel');
+            if (label) label.textContent = isOff ? 'Local Offline Mode' : 'Cloud Mode';
+            window.MOCKMATE_FORCE_OFFLINE = isOff;
+        }
+
+        // Initialize state from localStorage (default OFF)
+        const initialOffline = localStorage.getItem('mm_offline_mode') === 'true';
+        updateOfflineUI(initialOffline);
+
+        async function syncWithBackend() {
+            try {
+                const res = await fetch('/api/health');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.offline_mode === true && !localStorage.getItem('mm_offline_mode')) {
+                        localStorage.setItem('mm_offline_mode', 'true');
+                        updateOfflineUI(true);
+                    }
+                }
+            } catch (err) {
+                console.warn('[MockMate] FastAPI health check: server unreachable or standalone browser mode.');
+            }
+        }
+        syncWithBackend();
+
+        offlineToggle.addEventListener('click', async () => {
+            const current = localStorage.getItem('mm_offline_mode') === 'true';
+            const nextMode = !current;
+            localStorage.setItem('mm_offline_mode', nextMode ? 'true' : 'false');
+            updateOfflineUI(nextMode);
+
+            try {
+                const res = await fetch('/api/toggle-offline', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Offline-Mode': nextMode ? 'true' : 'false'
+                    },
+                    body: JSON.stringify({ offline: nextMode })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    updateOfflineUI(data.offline_mode === true);
+                }
+            } catch (_) {
+                // If local server is not running, still keep frontend setting intact without crashing
+            }
+
+            toast(nextMode 
+                ? '⚡ Switched to Local Offline Mode (FastAPI + Ollama).' 
+                : '☁️ Switched to Cloud Mode (Groq / Gemini).');
+        });
+    }
 
     /* ───────────── 9. Submit → next question ───────────── */
     submitBtn.addEventListener('click', submitAnswer);
 
     async function saveAnswerToSupabase(answer) {
-        if (!sessionReady) throw new Error('Interview session not ready. Please wait and try again.');
-        const client = window.mockmateSupabase;
+        const isOfflineMode = (localStorage.getItem('mm_offline_mode') === 'true') || !navigator.onLine;
+        if (isOfflineMode) {
+            console.log('[MockMate] Offline Mode active — answer cached in local memory, skipping remote database.');
+            return;
+        }
+
+        const client = await waitForSupabaseClient();
         if (!client || !window.isSupabaseConfigured()) {
             console.log('[MockMate] No Supabase — answer saved locally only.');
             return;
         }
+
         const savedText = answer.mode === 'code' ? (answer.code || answer.a) : answer.a;
-        const { data: existing, error: lookupError } = await client
-            .from('session_answers')
-            .select('q, a, mode')
-            .eq('session_id', cfg.sessionId)
-            .eq('question_index', answer.questionIndex)
-            .limit(1)
+
+        // 1. Ensure the parent interview_sessions record exists before inserting answer!
+        const { data: existingSess } = await client
+            .from('interview_sessions')
+            .select('id, created_at')
+            .eq('id', cfg.sessionId)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: true })
             .maybeSingle();
-        if (lookupError) {
-            console.warn('[MockMate] Answer lookup warning:', lookupError.message);
-        } else if (existing) {
-            if (existing.q === answer.q && existing.a === savedText && existing.mode === answer.mode) return;
-            console.warn('[MockMate] Answer already saved for this question — skipping duplicate.');
-            return;
+
+        if (!existingSess) {
+            console.log('[MockMate] Parent session missing before answer insert. Creating now:', cfg.sessionId);
+            await client.from('interview_sessions').insert({
+                id: cfg.sessionId,
+                user_id: sessionUser?.id || null,
+                role: cfg.role,
+                level: cfg.level || null,
+                type: cfg.type || null,
+                persona: cfg.persona || null,
+                session_length: cfg.sessionLength || 30,
+                focus_areas: cfg.focus || [],
+                total: TOTAL,
+                duration_sec: sec || 0
+            });
         }
 
-        const { error } = await client.from('session_answers').insert({
-            session_id: cfg.sessionId,
-            question_index: answer.questionIndex,
-            q: answer.q,
-            a: savedText || '',
-            mode: answer.mode
-        });
-        if (error) throw error;
+        // 2. Check if answer already exists
+        const { data: existing } = await client
+            .from('session_answers')
+            .select('id, q, a, created_at')
+            .eq('session_id', cfg.sessionId)
+            .eq('question_index', answer.questionIndex)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: true })
+            .maybeSingle();
+
+        if (existing) {
+            const { error: updErr } = await client.from('session_answers').update({
+                q: answer.q,
+                a: savedText || '',
+                mode: answer.mode
+            }).eq('id', existing.id);
+            if (updErr) console.warn('[MockMate] Answer update error:', updErr.message);
+        } else {
+            const { error: insErr } = await client.from('session_answers').insert({
+                session_id: cfg.sessionId,
+                question_index: answer.questionIndex,
+                q: answer.q,
+                a: savedText || '',
+                mode: answer.mode
+            });
+            if (insErr) {
+                console.error('[MockMate] Answer insert error:', insErr.message);
+                throw insErr;
+            } else {
+                console.log('[MockMate] Answer saved to Supabase (Q' + answer.questionIndex + ')');
+            }
+        }
     }
 
     async function submitAnswer() {
         if (busy) return;
-        let text = '', code = null;
+        let text = '';
         if (currentMode === 'voice') { stopVoice(); text = transcript.textContent.trim(); }
-        else if (currentMode === 'code') {
-            code = cm.getValue().trim();
-            const status = lastRun ? `${lastRun.passed}/${lastRun.total} tests passing` : 'tests not run yet';
-            text = `Submitted a ${LANGS[currentLang].name} solution — ${status}.`;
-        } else text = textInput.value.trim();
+        else text = textInput.value.trim();
 
         if (!text) {
             toast(currentMode === 'voice' ? 'Say something first, then submit.' : 'Write your answer first, then submit.');
@@ -1320,37 +2040,45 @@ json.dumps({'results': results, 'logs': buf.getvalue().splitlines(), 'error': er
             return;
         }
 
+        abortOngoingGeneration();
+        const mySeq = generationSeq;
+        const controller = new AbortController();
+        activeAbortController = controller;
+
         busy = true;
         inputDock.classList.add('locked');
         submitLabel.textContent = 'Analyzing…';
-        if (!pendingAnswer) {
-            pendingAnswer = {
-                questionIndex: questionCount,
-                q: currentQuestionText,
-                a: text,
-                code,
-                mode: currentMode,
-                bubble: userBubble(text, code)
-            };
-        }
+        textInput.value = ''; $('#charCount').textContent = '0';
+        finalText = ''; transcript.textContent = '';
+
+        const answerIdx = answers.length;
+        const answerRecord = {
+            questionIndex: questionCount,
+            q: currentQuestionText,
+            a: text,
+            mode: currentMode,
+            bubble: userBubble(text, answerIdx)
+        };
+        answers.push({ q: answerRecord.q, a: answerRecord.a, mode: answerRecord.mode });
+        if (answerRecord.mode === 'voice') voiceUsed = true;
+        answered = answers.length;
+
         const typing = typingBubble();
         try {
-            await saveAnswerToSupabase(pendingAnswer);
+            await saveAnswerToSupabase(answerRecord);
         } catch (error) {
+            if (mySeq !== generationSeq) return;
             // Log but don't block — answer is still kept in memory
             console.warn('[MockMate] Answer save warning:', error.message);
             setPersistenceStatus('Answer saved locally (cloud sync failed).', false);
             setTimeout(() => setPersistenceStatus(''), 3000);
         }
-        const savedAnswer = pendingAnswer;
-        answers.push({ q: savedAnswer.q, a: savedAnswer.a, code: savedAnswer.code, mode: savedAnswer.mode });
-        pendingAnswer = null;
-        if (savedAnswer.mode === 'voice') voiceUsed = true;
-        answered++;
+        if (mySeq !== generationSeq) return;
         setPersistenceStatus('');
 
         if (answered >= TOTAL) {
             typing.remove();
+            if (activeAbortController === controller) activeAbortController = null;
             finishInterview();
             return;
         }
@@ -1358,28 +2086,42 @@ json.dumps({'results': results, 'logs': buf.getvalue().splitlines(), 'error': er
         // Generate dynamic AI response & next question
         let nextQuestion = '';
         try {
-            nextQuestion = await aiEngine.generateNextQuestion(savedAnswer.q, savedAnswer.a, cfg, {
-                mode: savedAnswer.mode,
-                code: savedAnswer.code,
+            nextQuestion = await aiEngine.generateNextQuestion(answerRecord.q, answerRecord.a, cfg, {
+                mode: answerRecord.mode,
                 questionIndex: questionCount,
-                total: TOTAL
+                total: TOTAL,
+                signal: controller.signal
             });
         } catch (err) {
+            if (err?.name === 'AbortError' || mySeq !== generationSeq) {
+                typing.remove();
+                return;
+            }
             console.warn('[MockMate] AI engine generation error:', err);
-            nextQuestion = aiEngine.generateLocalAdaptiveQuestion(savedAnswer.q, savedAnswer.a, cfg);
+            nextQuestion = aiEngine.generateLocalAdaptiveQuestion(answerRecord.q, answerRecord.a, cfg);
         }
+
+        if (mySeq !== generationSeq) {
+            typing.remove();
+            return;
+        }
+        if (activeAbortController === controller) activeAbortController = null;
 
         stopQuestionSpeech();
         typing.remove();
 
         questionCount++;
-        currentQuestionText = nextQuestion || aiEngine.generateLocalAdaptiveQuestion(savedAnswer.q, savedAnswer.a, cfg);
+        currentQuestionText = nextQuestion || aiEngine.generateLocalAdaptiveQuestion(answerRecord.q, answerRecord.a, cfg);
         updateProgress();
-        await typeInto(aiBubble(currentQuestionText, questionCount), currentQuestionText, 14);
-        setTimeout(() => enableQuestionAudio(questionCount), reduceMotion ? 0 : 550);
+        const typedOk = await typeInto(aiBubble(currentQuestionText, questionCount), currentQuestionText, 14, mySeq);
+        if (!typedOk || mySeq !== generationSeq) return;
+        setTimeout(() => {
+            if (mySeq === generationSeq) enableQuestionAudio(questionCount);
+        }, reduceMotion ? 0 : 550);
 
         textInput.value = ''; $('#charCount').textContent = '0';
         finalText = ''; transcript.textContent = '';
+        updateStarRadar('');
         busy = false;
         inputDock.classList.remove('locked');
         submitLabel.textContent = LABELS[currentMode];
@@ -1404,6 +2146,68 @@ json.dumps({'results': results, 'logs': buf.getvalue().splitlines(), 'error': er
     $('#exitBtn').addEventListener('click', () => openModal({}));
     $('#cancelExit').addEventListener('click', () => exitModal.classList.remove('show'));
     exitModal.addEventListener('click', (e) => { if (e.target === exitModal) exitModal.classList.remove('show'); });
+
+    /* ───────────── 10.5 Prompt Customizer Modal Wiring ───────────── */
+    const promptModal = $('#promptModal');
+    const customPromptText = $('#customPromptText');
+    const savePromptBtn = $('#savePromptBtn');
+    const resetPromptBtn = $('#resetPromptBtn');
+    const cancelPromptBtn = $('#cancelPromptBtn');
+    const closePromptX = $('#closePromptX');
+    const presetChips = $$('.preset-pill');
+
+    function closePromptModal() {
+        if (promptModal) promptModal.classList.remove('show');
+    }
+    if (closePromptX) {
+        closePromptX.addEventListener('click', closePromptModal);
+    }
+    if (cancelPromptBtn) {
+        cancelPromptBtn.addEventListener('click', closePromptModal);
+    }
+    if (promptModal) {
+        promptModal.addEventListener('click', (e) => {
+            if (e.target === promptModal) closePromptModal();
+        });
+    }
+
+    presetChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+            presetChips.forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            const key = chip.dataset.preset;
+            if (PROMPT_PRESETS[key] && customPromptText) {
+                customPromptText.value = PROMPT_PRESETS[key];
+            }
+        });
+    });
+
+    if (resetPromptBtn) {
+        resetPromptBtn.addEventListener('click', () => {
+            if (customPromptText) customPromptText.value = PROMPT_PRESETS.default;
+            localStorage.removeItem('mm_custom_prompt');
+            presetChips.forEach(c => c.classList.toggle('active', c.dataset.preset === 'default'));
+            updatePromptBtnBadge();
+            toast('Reset interviewer prompt to default.');
+        });
+    }
+
+    if (savePromptBtn) {
+        savePromptBtn.addEventListener('click', () => {
+            const val = customPromptText ? customPromptText.value.trim() : '';
+            if (!val || val === PROMPT_PRESETS.default.trim()) {
+                localStorage.removeItem('mm_custom_prompt');
+            } else {
+                localStorage.setItem('mm_custom_prompt', val);
+            }
+            updatePromptBtnBadge();
+            closePromptModal();
+            toast('Custom interviewer prompt applied for this session!');
+        });
+    }
+
+    // Initialize prompt badge on page load
+    updatePromptBtnBadge();
     async function syncSessionToSupabase(rec) {
         const client = window.mockmateSupabase;
         if (!client || !window.isSupabaseConfigured()) {
@@ -1450,6 +2254,25 @@ json.dumps({'results': results, 'logs': buf.getvalue().splitlines(), 'error': er
             .eq('id', rec.id);
         if (error) console.warn('[MockMate] Anon session update warning:', error.message);
         else console.log('[MockMate] Anon session updated in Supabase:', rec.id);
+
+        // Bulk upsert all session answers to ensure complete feedback persistence
+        if (Array.isArray(rec.answers) && rec.answers.length > 0 && navigator.onLine) {
+            try {
+                const answerPayloads = rec.answers.map((ans, idx) => ({
+                    session_id: rec.id,
+                    question_index: idx + 1,
+                    q: ans.q || `Question ${idx + 1}`,
+                    a: ans.a || '',
+                    mode: ans.mode || 'text'
+                }));
+                const { error: ansErr } = await client
+                    .from('session_answers')
+                    .upsert(answerPayloads, { onConflict: 'session_id,question_index' });
+                if (!ansErr) console.log('[MockMate] Synced all answers to session_answers:', answerPayloads.length);
+            } catch (e) {
+                console.warn('[MockMate] Answer bulk sync note:', e.message);
+            }
+        }
     }
 
     async function saveSession() {
@@ -1479,6 +2302,13 @@ json.dumps({'results': results, 'logs': buf.getvalue().splitlines(), 'error': er
             } else {
                 list.unshift(rec);
             }
+            // Client-side deterministic sort: newest first, tie-break by ID
+            list.sort((a, b) => {
+                const tA = new Date(a.createdAt || 0).getTime();
+                const tB = new Date(b.createdAt || 0).getTime();
+                if (tB !== tA) return tB - tA;
+                return String(a.id || '').localeCompare(String(b.id || ''));
+            });
             localStorage.setItem('mm-sessions', JSON.stringify(list.slice(0, 50)));
         } catch (_) { /* storage blocked — report falls back to a sample */ }
         return id;

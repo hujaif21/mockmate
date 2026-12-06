@@ -21,6 +21,7 @@
         resumeFile: null,
         resumeFileObj: null,
         resumeUrl: null,
+        resumeText: null,
         persona: null,
         sessionLength: 30,
         focusAreas: [],
@@ -38,6 +39,7 @@
         initSessionLength();
         initFocusChips();
         initJobDescription();
+        initOfflineToggle();
         initStartButton();
         updateSummary();
     });
@@ -333,12 +335,83 @@
         });
     }
 
-    // ── Job description — collapsible textarea ──
+    // ── Offline Mode Toggle (FastAPI + Ollama Fallback) ──
+    function initOfflineToggle() {
+        const topbarToggle = document.getElementById('topbarOfflineToggle');
+        const topbarLabel = document.getElementById('topbarOfflineLabel');
+        const setupSwitch = document.getElementById('setupOfflineToggle');
+        const setupCard = document.getElementById('setupOfflineCard');
+        const setupBadge = document.getElementById('setupOfflineBadge');
+        const summaryMode = document.getElementById('summaryMode');
+
+        function setOfflineState(isOff) {
+            localStorage.setItem('mm_offline_mode', isOff ? 'true' : 'false');
+            
+            if (setupSwitch) setupSwitch.checked = isOff;
+            if (setupCard) setupCard.classList.toggle('is-offline', isOff);
+            if (setupBadge) {
+                setupBadge.textContent = isOff ? 'Local Active' : 'Cloud Active';
+            }
+            if (topbarToggle) {
+                topbarToggle.classList.toggle('is-offline', isOff);
+                topbarToggle.setAttribute('aria-checked', isOff ? 'true' : 'false');
+                topbarToggle.title = isOff 
+                    ? 'Active: Local Offline Mode (Click to switch to Cloud Mode)' 
+                    : 'Active: Cloud Mode (Click to switch to Local Offline Mode)';
+            }
+            if (topbarLabel) {
+                topbarLabel.textContent = isOff ? 'Local Offline Mode' : 'Cloud Mode';
+            }
+            if (summaryMode) {
+                summaryMode.textContent = isOff ? 'Local Offline Mode' : 'Cloud Mode';
+                summaryMode.classList.remove('pending');
+            }
+
+            // Sync with FastAPI backend in background
+            try {
+                fetch('/api/toggle-offline', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Offline-Mode': isOff ? 'true' : 'false'
+                    },
+                    body: JSON.stringify({ offline: isOff })
+                }).catch(() => {});
+            } catch (_) {}
+        }
+
+        // Initialize from localStorage (default OFF)
+        const isOffline = localStorage.getItem('mm_offline_mode') === 'true';
+        setOfflineState(isOffline);
+
+        if (setupSwitch) {
+            setupSwitch.addEventListener('change', () => {
+                setOfflineState(setupSwitch.checked);
+            });
+        }
+        if (topbarToggle) {
+            topbarToggle.addEventListener('click', () => {
+                const current = localStorage.getItem('mm_offline_mode') === 'true';
+                setOfflineState(!current);
+            });
+        }
+    }
+
+    // ── Job description — collapsible textarea + skill detector ──
+    const JD_KEYWORDS = [
+        'Python', 'JavaScript', 'TypeScript', 'Java', 'C++', 'Go', 'Rust',
+        'React', 'Node.js', 'Next.js', 'Vue', 'Angular', 'Django', 'FastAPI', 'Spring Boot',
+        'AWS', 'GCP', 'Azure', 'Docker', 'Kubernetes', 'Terraform', 'CI/CD', 'Kafka',
+        'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'GraphQL', 'REST', 'gRPC',
+        'Microservices', 'Distributed Systems', 'System Design'
+    ];
+
     function initJobDescription() {
         const toggle = document.getElementById('jdToggle');
         const panel = document.getElementById('jdPanel');
         const textarea = document.getElementById('jdInput');
         const counter = document.getElementById('jdCount');
+        const skillsEl = document.getElementById('jdDetectedSkills');
         if (!toggle || !panel || !textarea) return;
 
         toggle.addEventListener('click', () => {
@@ -349,20 +422,97 @@
         });
 
         textarea.addEventListener('input', () => {
-            if (counter) counter.textContent = textarea.value.length;
-            state.jobDescription = textarea.value.trim() || null;
+            const val = textarea.value;
+            if (counter) counter.textContent = `${val.length} / 4000`;
+            state.jobDescription = val.trim() || null;
+
+            // Detect matching tech skills
+            if (skillsEl) {
+                if (val.trim().length > 20) {
+                    const matched = JD_KEYWORDS.filter(k => new RegExp(`\\b${k.replace(/[.+]/g, '\\$&')}\\b`, 'i').test(val));
+                    if (matched.length) {
+                        skillsEl.style.display = 'flex';
+                        skillsEl.innerHTML = '<span style="font-size:0.7rem;font-weight:700;color:#0A7A60;margin-right:4px;">Detected skills:</span>' +
+                            matched.map(s => `<span class="chip chip-easy" style="font-size:0.65rem;padding:1px 6px;">${s}</span>`).join('');
+                    } else {
+                        skillsEl.style.display = 'none';
+                        skillsEl.innerHTML = '';
+                    }
+                } else {
+                    skillsEl.style.display = 'none';
+                    skillsEl.innerHTML = '';
+                }
+            }
             updateSummary();
         });
     }
 
-    // ── Resume dropzone — drag/drop + click, PDF only, simulated parse ──
+    // ── Resume dropzone + text paste mode ──
     function initDropzone() {
         const zone = document.getElementById('dropzone');
         const input = document.getElementById('resumeFileInput');
         const errorEl = document.getElementById('dropzoneError');
         const successEl = document.getElementById('dropzoneSuccess');
         const nameEl = document.getElementById('resumeFileName');
+        const subEl = document.getElementById('resumeFileSub');
         const removeBtn = document.getElementById('resumeRemoveBtn');
+
+        const btnUpload = document.getElementById('btnResumeUpload');
+        const btnPaste = document.getElementById('btnResumePaste');
+        const uploadSection = document.getElementById('resumeUploadSection');
+        const pasteSection = document.getElementById('resumePasteSection');
+        const textInput = document.getElementById('resumeTextInput');
+        const textCounter = document.getElementById('resumeTextCount');
+
+        // Mode tabs (Upload vs Paste)
+        if (btnUpload && btnPaste) {
+            btnUpload.addEventListener('click', () => {
+                btnUpload.classList.add('active');
+                btnPaste.classList.remove('active');
+                btnUpload.style.background = '#fff';
+                btnUpload.style.color = 'var(--iv-green-d, #0A7A60)';
+                btnPaste.style.background = 'transparent';
+                btnPaste.style.color = '#64748B';
+                if (uploadSection) uploadSection.style.display = 'block';
+                if (pasteSection) pasteSection.style.display = 'none';
+            });
+
+            btnPaste.addEventListener('click', () => {
+                btnPaste.classList.add('active');
+                btnUpload.classList.remove('active');
+                btnPaste.style.background = '#fff';
+                btnPaste.style.color = 'var(--iv-green-d, #0A7A60)';
+                btnUpload.style.background = 'transparent';
+                btnUpload.style.color = '#64748B';
+                if (uploadSection) uploadSection.style.display = 'none';
+                if (pasteSection) pasteSection.style.display = 'block';
+                if (textInput) textInput.focus();
+            });
+        }
+
+        // Paste input listener
+        if (textInput) {
+            textInput.addEventListener('input', () => {
+                const val = textInput.value;
+                if (textCounter) textCounter.textContent = `${val.length} / 5000`;
+                state.resumeText = val.trim() || null;
+                if (state.resumeText) {
+                    state.resumeFile = 'Pasted Resume';
+                    try {
+                        sessionStorage.setItem('mm-resume-name', 'Pasted Resume');
+                        sessionStorage.setItem('mm-resume-text', state.resumeText);
+                    } catch (_) {}
+                } else if (!state.resumeFileObj) {
+                    state.resumeFile = null;
+                    try {
+                        sessionStorage.removeItem('mm-resume-name');
+                        sessionStorage.removeItem('mm-resume-text');
+                    } catch (_) {}
+                }
+                updateSummary();
+            });
+        }
+
         if (!zone) return;
 
         zone.addEventListener('click', () => input.click());
@@ -381,45 +531,55 @@
         });
 
         async function handleFile(file) {
-            errorEl.classList.remove('show');
-            const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+            if (errorEl) errorEl.classList.remove('show');
+            const isSupported = /\.(pdf|txt|md)$/i.test(file.name) || file.type === 'application/pdf' || file.type.startsWith('text/');
             const under5mb = file.size <= 5 * 1024 * 1024;
 
-            if (!isPdf || !under5mb) {
-                errorEl.classList.add('show');
+            if (!isSupported || !under5mb) {
+                if (errorEl) errorEl.classList.add('show');
                 return;
             }
 
             zone.classList.add('parsing');
-            zone.querySelector('.dropzone-title').textContent = 'Uploading and processing resume...';
+            const titleEl = zone.querySelector('.dropzone-title');
+            if (titleEl) titleEl.textContent = 'Parsing resume text…';
             state.resumeFile = file.name;
             state.resumeFileObj = file;
+            try { sessionStorage.setItem('mm-resume-name', file.name); } catch (_) {}
 
-            // Optional Supabase Storage upload to 'resumes' bucket
-            let resumePath = null;
+            // Extract plain text from file
+            try {
+                if (file.name.endsWith('.txt') || file.name.endsWith('.md')) {
+                    state.resumeText = await file.text();
+                } else {
+                    // Extract text chunks from PDF
+                    const buffer = await file.arrayBuffer();
+                    const bytes = new Uint8Array(buffer);
+                    const raw = new TextDecoder('latin1').decode(bytes);
+                    const words = raw.match(/[A-Za-z0-9+#.-]{3,}/g) || [];
+                    const filtered = words.filter(w => !/^(obj|endobj|stream|endstream|xref|trailer|startxref|Type|Pages|Font|MediaBox|CropBox|Resources)$/i.test(w));
+                    state.resumeText = filtered.slice(0, 600).join(' ');
+                }
+                if (state.resumeText) {
+                    try { sessionStorage.setItem('mm-resume-text', state.resumeText); } catch (_) {}
+                }
+            } catch (err) {
+                console.warn('[MockMate] Resume text extraction notice:', err);
+                state.resumeText = `Candidate submitted resume: ${file.name}`;
+            }
+
+            // Optional Supabase Storage upload
             const client = window.mockmateSupabase;
             if (client && typeof window.isSupabaseConfigured === 'function' && window.isSupabaseConfigured()) {
                 try {
                     let userId = null;
                     const { data: { session } } = await client.auth.getSession();
-                    if (session && session.user) {
-                        userId = session.user.id;
-                    } else {
-                        const stored = JSON.parse(localStorage.getItem('mm-user') || sessionStorage.getItem('mm-user') || 'null');
-                        userId = stored?.id;
-                    }
-
+                    if (session && session.user) userId = session.user.id;
                     if (userId) {
                         const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
                         const filePath = `${userId}/${Date.now()}_${cleanName}`;
-                        const { data: uploadData, error: uploadErr } = await client.storage
-                            .from('resumes')
-                            .upload(filePath, file, { cacheControl: '3600', upsert: true });
-
-                        if (!uploadErr && uploadData) {
-                            resumePath = uploadData.path || filePath;
-                            state.resumeUrl = resumePath;
-                        }
+                        const { data: uploadData } = await client.storage.from('resumes').upload(filePath, file, { cacheControl: '3600', upsert: true });
+                        if (uploadData) state.resumeUrl = uploadData.path || filePath;
                     }
                 } catch (e) {
                     console.warn('Supabase resume upload note:', e);
@@ -429,22 +589,32 @@
             setTimeout(() => {
                 zone.classList.remove('parsing');
                 zone.style.display = 'none';
-                successEl.classList.add('show');
-                nameEl.textContent = file.name;
+                if (successEl) successEl.classList.add('show');
+                if (nameEl) nameEl.textContent = file.name;
+                const wordCount = (state.resumeText || '').split(/\s+/).filter(Boolean).length;
+                if (subEl) subEl.textContent = `Attached & parsed (${wordCount} words). Questions will draw on it.`;
                 updateSummary();
-            }, 800);
+            }, 500);
         }
 
-        removeBtn.addEventListener('click', () => {
-            successEl.classList.remove('show');
-            zone.style.display = '';
-            zone.querySelector('.dropzone-title').textContent = 'Drop your resume here, or click to browse';
-            input.value = '';
-            state.resumeFile = null;
-            state.resumeFileObj = null;
-            state.resumeUrl = null;
-            updateSummary();
-        });
+        if (removeBtn) {
+            removeBtn.addEventListener('click', () => {
+                if (successEl) successEl.classList.remove('show');
+                zone.style.display = '';
+                const titleEl = zone.querySelector('.dropzone-title');
+                if (titleEl) titleEl.textContent = 'Drop your resume here, or click to browse';
+                input.value = '';
+                state.resumeFile = null;
+                state.resumeFileObj = null;
+                state.resumeUrl = null;
+                state.resumeText = null;
+                try {
+                    sessionStorage.removeItem('mm-resume-name');
+                    sessionStorage.removeItem('mm-resume-text');
+                } catch (_) {}
+                updateSummary();
+            });
+        }
     }
 
     // ── Live summary + progress + validation ──
@@ -454,8 +624,13 @@
         setSummary('summaryType', state.type);
         setSummary('summaryLength', state.sessionLength + ' min');
         setSummary('summaryFocus', state.focusAreas.length ? state.focusAreas.join(', ') : null, 'Not set');
-        setSummary('summaryResume', state.resumeFile, 'Not linked');
+        const resumeSummary = state.resumeFile || (state.resumeText ? 'Pasted text' : null);
+        setSummary('summaryResume', resumeSummary, 'Not linked');
+        const jdWords = state.jobDescription ? state.jobDescription.split(/\s+/).filter(Boolean).length : 0;
+        setSummary('summaryJD', jdWords ? `${jdWords} words` : null, 'Not added');
         setSummary('summaryPersona', state.persona, 'Default');
+        const isOffline = localStorage.getItem('mm_offline_mode') === 'true';
+        setSummary('summaryMode', isOffline ? 'Local Offline Mode' : 'Cloud Mode');
 
         // Section number completion indicators
         updateSectionNum('sectionNum1', !!(state.role && state.level));
@@ -547,17 +722,18 @@
     async function saveInitialSessionToSupabase(sessionId) {
         const client = window.mockmateSupabase;
         if (!client || typeof window.isSupabaseConfigured !== 'function' || !window.isSupabaseConfigured()) {
-            return { saved: false, error: 'Supabase client is not configured or did not load.' };
+            return { saved: true, localOnly: true };
         }
         try {
-            const { data: { session }, error: authError } = await client.auth.getSession();
-            if (authError) throw authError;
-            if (!session?.user?.id) {
-                return { saved: false, error: 'Please sign in with your MockMate account before starting an interview.' };
-            }
+            let userId = null;
+            try {
+                const { data: { session }, error: authError } = await client.auth.getSession();
+                if (!authError && session?.user?.id) userId = session.user.id;
+            } catch (_) {}
 
             const sessionRecord = {
                 id: sessionId,
+                user_id: userId,
                 role: state.role || 'Software Engineer',
                 level: state.level || 'Mid-level (3–5 yrs)',
                 type: state.type || 'Technical',
@@ -566,24 +742,25 @@
                 focus_areas: state.focusAreas || [],
                 job_description: state.jobDescription || null,
                 resume_url: state.resumeUrl || (state.resumeFile || null),
+                resume_name: sessionStorage.getItem('mm-resume-name') || null,
+                resume_text: sessionStorage.getItem('mm-resume-text') || null,
                 voice: false,
                 duration_sec: 0,
                 total: 8,
                 created_at: new Date().toISOString()
             };
 
-            sessionRecord.user_id = session.user.id;
-
             const { error } = await client.from('interview_sessions').insert(sessionRecord);
             if (error) {
-                console.error('Supabase interview_sessions insert error:', error.message || error);
-                return { saved: false, error: error.message || 'Supabase rejected the session row.' };
+                console.warn('Supabase interview_sessions insert note:', error.message || error);
+                // Allow guest or local session to continue even if remote insert had an issue
+                return { saved: true, warning: error.message };
             }
             console.log('Session record saved to Supabase:', sessionId);
             return { saved: true };
         } catch (err) {
-            console.error('Supabase session save error:', err);
-            return { saved: false, error: err.message || 'Unexpected error while saving the session.' };
+            console.warn('Supabase session save fallback:', err);
+            return { saved: true, warning: err.message };
         }
     }
 
@@ -651,9 +828,24 @@
             // Optional extras are only sent when the user actually set them
             if (state.persona) params.set('persona', state.persona);
             if (state.focusAreas.length) params.set('focus', state.focusAreas.join(','));
-            if (state.resumeUrl || state.resumeFile) params.set('resume', state.resumeUrl || state.resumeFile);
+            const resumeIdentifier = state.resumeFile || (state.resumeText ? 'Pasted Resume' : null);
+            if (resumeIdentifier) {
+                params.set('resume', resumeIdentifier);
+            }
+            if (localStorage.getItem('mm_offline_mode') === 'true') {
+                params.set('offline', '1');
+            }
             if (state.jobDescription) {
                 try { sessionStorage.setItem('mm-job-description', state.jobDescription); } catch (_) {}
+            } else {
+                try { sessionStorage.removeItem('mm-job-description'); } catch (_) {}
+            }
+            if (state.resumeText) {
+                try { sessionStorage.setItem('mm-resume-text', state.resumeText); } catch (_) {}
+                try { sessionStorage.setItem('mm-resume-name', state.resumeFile || 'Pasted Resume'); } catch (_) {}
+            } else {
+                try { sessionStorage.removeItem('mm-resume-text'); } catch (_) {}
+                try { sessionStorage.removeItem('mm-resume-name'); } catch (_) {}
             }
             window.location.href = 'interview.html?' + params.toString();
         }, TOTAL);

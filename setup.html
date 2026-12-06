@@ -118,6 +118,10 @@
                 <button type="button" class="btn rounded-circle theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
                     <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
                 </button>
+                <button class="offline-pill" id="topbarOfflineToggle" type="button" role="switch" aria-checked="false" title="Active: Cloud Mode (Click to toggle Local Offline Mode)" style="margin-right: 8px;">
+                    <span class="offline-dot"></span>
+                    <span class="status-text" id="topbarOfflineLabel">Cloud Mode</span>
+                </button>
                 <div class="nav-user-wrap" id="navUserWrap" style="display:none;">
                     <a href="dashboard.html" class="nav-user-chip" id="navUserChip" title="Go to Dashboard">
                         <span class="nav-avatar" id="navAvatar">U</span>
@@ -285,6 +289,22 @@
                                 <button type="button" class="chip" aria-pressed="false" data-value="Behavioral stories">Behavioral stories</button>
                             </div>
                         </div>
+                        <div class="field-group" style="margin-top: 14px;">
+                            <div class="setup-offline-toggle-card" id="setupOfflineCard">
+                                <div class="setup-offline-info">
+                                    <div style="display:flex; align-items:center; gap:8px;">
+                                        <span class="offline-dot" id="setupOfflineDot"></span>
+                                        <span class="field-label" style="margin:0; font-size:0.95rem;">Offline Mode</span>
+                                        <span class="offline-mode-badge" id="setupOfflineBadge">Cloud Active</span>
+                                    </div>
+                                    <p class="field-help" style="margin:4px 0 0; font-size:0.8rem; color:#64748B;">Fallback to local FastAPI &amp; Ollama (qwen2.5:1.5b) when offline or testing without cloud keys.</p>
+                                </div>
+                                <label class="offline-switch-label" for="setupOfflineToggle" title="Toggle Local Offline Mode">
+                                    <input type="checkbox" id="setupOfflineToggle" />
+                                    <span class="offline-switch-slider"></span>
+                                </label>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -300,27 +320,44 @@
                     </div>
 
                     <div class="field-stack">
-                        <!-- Resume upload -->
+                        <!-- Resume upload & text paste -->
                         <div id="resumePanel">
                             <div class="setup-feature-panel">
-                                <span class="field-label" id="resumeLabel">Resume</span>
-                                <p class="field-help">Questions will reference your projects and experience.</p>
-                                <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-labelledby="resumeLabel">
-                                    <input type="file" id="resumeFileInput" accept="application/pdf" hidden />
-                                    <div class="dropzone-icon" aria-hidden="true">
-                                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 13V3M10 3L6 7M10 3L14 7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 14V15C3 16.1 3.9 17 5 17H15C16.1 17 17 16.1 17 15V14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                    <span class="field-label" id="resumeLabel" style="margin: 0;">Resume</span>
+                                    <div class="resume-tabs" id="resumeTabs" style="display: flex; gap: 4px; background: rgba(15,23,42,0.06); padding: 3px; border-radius: 999px;">
+                                        <button type="button" class="resume-tab-btn active" id="btnResumeUpload" style="border: none; background: #fff; font-size: 0.72rem; font-weight: 700; padding: 4px 12px; border-radius: 999px; cursor: pointer; color: var(--iv-green-d, #0A7A60); box-shadow: 0 1px 4px rgba(0,0,0,0.08);">Upload File</button>
+                                        <button type="button" class="resume-tab-btn" id="btnResumePaste" style="border: none; background: transparent; font-size: 0.72rem; font-weight: 700; padding: 4px 12px; border-radius: 999px; cursor: pointer; color: #64748B;">Paste Text</button>
                                     </div>
-                                    <div class="dropzone-title">Drop your resume here, or click to browse</div>
-                                    <div class="dropzone-hint">PDF, up to 5 MB</div>
                                 </div>
-                                <div class="dropzone-error" id="dropzoneError" role="alert">That file didn't upload. Use a PDF under 5 MB.</div>
-                                <div class="dropzone-success" id="dropzoneSuccess">
-                                    <div class="dropzone-success-icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-                                    <div class="dropzone-success-text">
-                                        <span class="dropzone-success-name" id="resumeFileName">resume.pdf</span>
-                                        <span class="dropzone-success-sub">Resume attached. Questions will draw on it.</span>
+                                <p class="field-help" style="margin-bottom: 12px;">Questions will directly reference your projects, tech stack, and experience.</p>
+                                
+                                <div id="resumeUploadSection">
+                                    <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-labelledby="resumeLabel">
+                                        <input type="file" id="resumeFileInput" accept=".pdf,.txt,.md,text/plain,application/pdf" hidden />
+                                        <div class="dropzone-icon" aria-hidden="true">
+                                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 13V3M10 3L6 7M10 3L14 7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 14V15C3 16.1 3.9 17 5 17H15C16.1 17 17 16.1 17 15V14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+                                        </div>
+                                        <div class="dropzone-title">Drop your resume here, or click to browse</div>
+                                        <div class="dropzone-hint">PDF or TXT, up to 5 MB</div>
                                     </div>
-                                    <button type="button" class="dropzone-remove" id="resumeRemoveBtn">Remove</button>
+                                    <div class="dropzone-error" id="dropzoneError" role="alert">That file didn't upload. Use a PDF or TXT under 5 MB.</div>
+                                    <div class="dropzone-success" id="dropzoneSuccess">
+                                        <div class="dropzone-success-icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                                        <div class="dropzone-success-text">
+                                            <span class="dropzone-success-name" id="resumeFileName">resume.pdf</span>
+                                            <span class="dropzone-success-sub" id="resumeFileSub">Resume attached &amp; parsed. Questions will draw on it.</span>
+                                        </div>
+                                        <button type="button" class="dropzone-remove" id="resumeRemoveBtn">Remove</button>
+                                    </div>
+                                </div>
+
+                                <div id="resumePasteSection" style="display: none;">
+                                    <textarea class="field-textarea" id="resumeTextInput" rows="5" maxlength="5000" placeholder="Paste your resume summary, LinkedIn profile, or key project highlights here..."></textarea>
+                                    <div class="field-meta" style="margin-top: 6px; display: flex; justify-content: space-between; font-size: 0.72rem; color: #64748B;">
+                                        <span>MockMate AI will reference these achievements.</span>
+                                        <span id="resumeTextCount">0 / 5000</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -328,16 +365,17 @@
                         <!-- Job description -->
                         <div class="jd" id="jdBlock">
                             <button type="button" class="jd-toggle" id="jdToggle" aria-expanded="false" aria-controls="jdPanel">
-                                Add job description
+                                <span>Add target job description</span>
                                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
                             </button>
                             <div class="jd-panel" id="jdPanel" hidden>
-                                <label class="field-label" for="jdInput">Job description</label>
-                                <textarea class="field-textarea" id="jdInput" rows="6" maxlength="4000" placeholder="Paste the job description here"></textarea>
+                                <label class="field-label" for="jdInput">Job description / Requirements</label>
+                                <textarea class="field-textarea" id="jdInput" rows="6" maxlength="4000" placeholder="Paste the job requirements, responsibilities, or company tech stack here..."></textarea>
                                 <div class="field-meta">
-                                    <span>Questions will match the skills and responsibilities listed.</span>
+                                    <span>Questions will match the required skills and system scale.</span>
                                     <span id="jdCount">0 / 4000</span>
                                 </div>
+                                <div id="jdDetectedSkills" style="display: none; margin-top: 8px; flex-wrap: wrap; gap: 5px;"></div>
                             </div>
                         </div>
 
@@ -422,8 +460,16 @@
                         <span class="summary-row-value pending" id="summaryResume">Not linked</span>
                     </div>
                     <div class="summary-row">
+                        <span class="summary-row-label">Target JD</span>
+                        <span class="summary-row-value pending" id="summaryJD">Not added</span>
+                    </div>
+                    <div class="summary-row">
                         <span class="summary-row-label">Style</span>
                         <span class="summary-row-value pending" id="summaryPersona">Default</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-row-label">Backend</span>
+                        <span class="summary-row-value" id="summaryMode">Cloud Mode</span>
                     </div>
                 </div>
 
@@ -497,6 +543,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.7/ScrollTrigger.min.js"></script>
     <script src="script.js"></script>
     <script src="mascot.js"></script>
-    <script src="setup.js"></script>
+    <script src="setup.js?v=20261113_08"></script>
 </body>
 </html>
